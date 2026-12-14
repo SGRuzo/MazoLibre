@@ -62,7 +62,7 @@
         <input
           type="url"
           id="script-url-input"
-          placeholder="https://script.google.com/macros/s/AKfycbzUGEe9IfznPDNNURvJXkX4AKqSdOfSBO-fDfkQ4fPlB-rpHaIYvHqmTVgKtQphaMu7Sw/exec"
+          placeholder="https://script.google.com/macros/s/.../exec"
           class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[#191919] border border-neutral-700 text-xs text-neutral-100 placeholder:text-neutral-500 outline-none focus:border-sky-400"
         />
         <button
@@ -248,7 +248,7 @@
     const SLOT_COUNT = 24;
     const STORAGE_BOARDS_KEY = 'qeq_boards_v1';
     const STORAGE_SCRIPT_URL_KEY = 'qeq_apps_script_url_v1';
-    const DEFAULT_SCRIPT_URL = '';
+    const DEFAULT_SCRIPT_URL = 'const DEFAULT_SCRIPT_URL = \'https://script.google.com/macros/s/AKfycbzUGEe9IfznPDNNURvJXkX4AKqSdOfSBO-fDfkQ4fPlB-rpHaIYvHqmTVgKtQphaMu7Sw/exec\';';
 
     function createEmptySlots() {
       return Array.from({ length: SLOT_COUNT }, (_, idx) => ({
