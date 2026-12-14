@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quién es Quién - Tableros Personalizados</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet" />
+</head>
+<body class="min-h-screen bg-[#191919] text-neutral-100 font-['Inter',sans-serif] flex flex-col items-center justify-start px-2.5 py-4 sm:px-5 sm:py-6 selection:bg-sky-200 selection:text-slate-900">
+  <div class="w-full max-w-6xl flex flex-col gap-4">
+    <!-- Cabecera principal -->
+    <header class="w-full bg-[#222222] border border-neutral-800 rounded-2xl p-3.5 sm:p-4 shadow-xl flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <span class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#2a73a8] text-white font-extrabold text-sm shadow-inner">Q</span>
+        <div>
+          <h1 class="text-sm sm:text-base font-bold tracking-tight leading-tight text-neutral-100">Quién es Quién</h1>
+          <p id="header-subtitle" class="text-[11px] text-neutral-400">Selecciona una temática guardada o crea una plantilla de 24 espacios</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          id="btn-go-home"
+          class="hidden px-3 py-2 rounded-xl text-xs font-semibold bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-neutral-100 transition cursor-pointer"
+        >
+          Inicio
+        </button>
+        <button
+          type="button"
+          id="btn-config-toggle"
+          class="px-3 py-2 rounded-xl text-xs font-semibold bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-neutral-200 transition cursor-pointer"
+        >
+          Script Drive
+        </button>
+        <button
+          type="button"
+          id="btn-open-creator"
+          class="px-3.5 py-2 rounded-xl text-xs font-bold bg-[#2a73a8] hover:bg-[#3283bd] text-white transition shadow cursor-pointer"
+        >
+          Crear opción
+        </button>
+      </div>
+    </header>
+
+    <!-- Panel desplegable para configurar la URL del Google Apps Script -->
+    <section
+      id="script-config-panel"
+      class="hidden w-full bg-[#222222] border border-neutral-800 rounded-2xl p-3.5 sm:p-4 flex-col gap-2.5"
+    >
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-neutral-200">Conexión con Google Apps Script (carpeta bd/qeq)</h2>
+          <p class="text-[11px] text-neutral-400">Pega la URL de tu aplicación web desplegada en Apps Script para listar y guardar archivos JSON en Drive.</p>
+        </div>
+        <span id="script-status" class="text-[11px] px-2 py-0.5 rounded-lg bg-neutral-900 border border-neutral-800 text-neutral-400">Modo local</span>
+      </div>
+      <div class="flex flex-col sm:flex-row gap-2">
+        <input
+          type="url"
+          id="script-url-input"
+          placeholder="https://script.google.com/macros/s/.../exec"
+          class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[#191919] border border-neutral-700 text-xs text-neutral-100 placeholder:text-neutral-500 outline-none focus:border-sky-400"
+        />
+        <button
+          type="button"
+          id="btn-save-script-url"
+          class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-neutral-100 text-neutral-900 hover:bg-white transition cursor-pointer"
+        >
+          Guardar URL
+        </button>
+        <button
+          type="button"
+          id="btn-sync-drive"
+          class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#2a73a8] hover:bg-[#3283bd] text-white transition cursor-pointer"
+        >
+          Recargar Drive
+        </button>
+      </div>
+    </section>
+
+    <!-- Aviso de estado / feedback -->
+    <div
+      id="toast-banner"
+      class="hidden w-full rounded-xl border border-neutral-700 bg-[#242424] px-3.5 py-2.5 text-xs font-medium text-neutral-100"
+      role="status"
+    ></div>
+
+    <!-- VISTA 1: Pantalla inicial de opciones creadas -->
+    <section id="view-home" class="w-full flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 px-0.5">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-neutral-400">Opciones disponibles</h2>
+        <span id="boards-count" class="text-[11px] text-neutral-500">0 temáticas</span>
+      </div>
+
+      <div id="boards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+
+      <div
+        id="boards-empty"
+        class="hidden w-full rounded-2xl border border-dashed border-neutral-700 bg-[#202020] p-8 text-center flex-col items-center gap-3"
+      >
+        <p class="text-sm font-semibold text-neutral-200">Todavía no hay ninguna opción guardada</p>
+        <p class="text-xs text-neutral-400 max-w-md">
+          Crea tu primera temática de 24 personajes con nombre e imagen (por URL o archivo local) y guárdala en JSON dentro de <span class="text-neutral-200 font-semibold">bd/qeq</span>.
+        </p>
+        <button
+          type="button"
+          id="btn-empty-create"
+          class="px-4 py-2 rounded-xl text-xs font-bold bg-[#2a73a8] hover:bg-[#3283bd] text-white transition cursor-pointer"
+        >
+          Crear primera opción
+        </button>
+      </div>
+    </section>
+
+    <!-- VISTA 2: Editor de plantilla individual de 24 espacios -->
+    <section id="view-creator" class="hidden w-full flex-col gap-4">
+      <div class="w-full bg-[#222222] border border-neutral-800 rounded-2xl p-3.5 sm:p-4 flex flex-col gap-3">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <div class="flex-1 min-w-[220px] flex flex-col gap-1">
+            <label for="board-title-input" class="text-[11px] font-bold uppercase tracking-wider text-neutral-400">
+              Nombre de la opción o temática
+            </label>
+            <input
+              type="text"
+              id="board-title-input"
+              maxlength="60"
+              placeholder="Ej: Aquí no hay quien viva"
+              class="w-full px-3 py-2 rounded-xl bg-[#191919] border border-neutral-700 text-sm font-semibold text-neutral-100 placeholder:text-neutral-500 outline-none focus:border-sky-400"
+            />
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="filled-counter" class="text-xs font-semibold text-neutral-400 px-2.5 py-2 rounded-xl bg-[#191919] border border-neutral-800">
+              0 / 24 completados
+            </span>
+            <button
+              type="button"
+              id="btn-reset-creator"
+              class="px-3 py-2 rounded-xl text-xs font-semibold bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-neutral-200 transition cursor-pointer"
+            >
+              Vaciar 24 espacios
+            </button>
+            <button
+              type="button"
+              id="btn-download-json"
+              class="px-3 py-2 rounded-xl text-xs font-semibold bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-neutral-100 transition cursor-pointer"
+            >
+              Descargar JSON
+            </button>
+            <button
+              type="button"
+              id="btn-save-json"
+              class="px-4 py-2 rounded-xl text-xs font-bold bg-[#2a73a8] hover:bg-[#3283bd] text-white transition shadow cursor-pointer"
+            >
+              Guardar JSON en bd/qeq
+            </button>
+          </div>
+        </div>
+        <p class="text-[11px] text-neutral-400">
+          Las imágenes subidas desde archivo se redimensionan y comprimen automáticamente en el navegador para que el JSON sea ligero al guardarlo en Google Drive.
+        </p>
+      </div>
+
+      <!-- Cuadrícula de 24 espacios (6 x 4 en escritorio) -->
+      <div class="w-full rounded-2xl bg-gradient-to-b from-[#3b84b8] via-[#2b73a6] to-[#1e5782] p-3 sm:p-4 shadow-2xl border border-sky-300/20">
+        <div id="creator-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5"></div>
+      </div>
+    </section>
+
+    <!-- VISTA 3: Tablero individual de partida -->
+    <section id="view-play" class="hidden w-full flex-col gap-3">
+      <div class="w-full bg-[#222222] border border-neutral-800 rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+        <!-- Personaje secreto propio -->
+        <div class="flex items-center gap-3">
+          <div id="secret-thumb" class="w-12 h-12 rounded-xl bg-[#191919] border border-neutral-700 overflow-hidden flex items-center justify-center text-[10px] font-bold text-neutral-400 shrink-0">
+            --
+          </div>
+          <div>
+            <p class="text-[10px] font-bold uppercase tracking-wider text-neutral-400">Tu personaje secreto</p>
+            <p id="secret-name" class="text-sm font-bold text-neutral-100">Sin elegir</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 ml-1">
+            <button
+              type="button"
+              id="btn-random-secret"
+              class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-neutral-100 transition cursor-pointer"
+            >
+              Aleatorio
+            </button>
+            <button
+              type="button"
+              id="btn-toggle-secret"
+              class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-neutral-300 transition cursor-pointer"
+            >
+              Ocultar
+            </button>
+          </div>
+        </div>
+
+        <!-- Controles de partida -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            id="btn-toggle-discarded"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-neutral-100 transition cursor-pointer"
+          >
+            Ocultar descartados
+          </button>
+          <button
+            type="button"
+            id="btn-shuffle-board"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-neutral-100 transition cursor-pointer"
+          >
+            Mezclar
+          </button>
+          <button
+            type="button"
+            id="btn-edit-current"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-neutral-200 transition cursor-pointer"
+          >
+            Editar plantilla
+          </button>
+          <button
+            type="button"
+            id="btn-reset-round"
+            class="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-600/90 hover:bg-rose-500 text-white transition cursor-pointer"
+          >
+            Reiniciar ronda
+          </button>
+        </div>
+      </div>
+
+      <main class="w-full rounded-2xl bg-gradient-to-b from-[#3b84b8] via-[#2b73a6] to-[#1e5782] p-3 sm:p-4 shadow-2xl border border-sky-300/20">
+        <div id="play-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5"></div>
+        <footer class="mt-3 pt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-sky-100/85 font-medium">
+          <span>Pulsa una ficha para descartarla o recuperarla</span>
+          <span id="remaining-counter" class="rounded-lg bg-slate-900/25 px-2.5 py-0.5 text-sky-50">24 activos</span>
+        </footer>
+      </main>
+    </section>
+  </div>
+
+  <script>
+    const SLOT_COUNT = 24;
+    const STORAGE_BOARDS_KEY = 'qeq_boards_v1';
+    const STORAGE_SCRIPT_URL_KEY = 'qeq_apps_script_url_v1';
+    const DEFAULT_SCRIPT_URL = 'const DEFAULT_SCRIPT_URL = \'https://script.google.com/macros/s/AKfycbzUGEe9IfznPDNNURvJXkX4AKqSdOfSBO-fDfkQ4fPlB-rpHaIYvHqmTVgKtQphaMu7Sw/exec\';';
+
+    function createEmptySlots() {
+      return Array.from({ length: SLOT_COUNT }, (_, idx) => ({
+        slot: idx + 1,
+        name: '',
+        image: '',
+        sourceType: 'url'
+      }));
+    }
+
+    function slugify(text) {
+      return (text || 'tematica')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '') || 'tematica';
+    }
+
+    function loadLocalBoards() {
+      try {
+        const raw = window.localStorage.getItem(STORAGE_BOARDS_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (err) {
+        return [];
+      }
+    }
+
+    function saveLocalBoards(boards) {
+      try {
+        window.localStorage.setItem(STORAGE_BOARDS_KEY, JSON.stringify(boards));
+      } catch (err) {
+        // Ignora si el almacenamiento del navegador está lleno
+      }
+    }
+
+    function getScriptUrl() {
+      try {
+        return (window.localStorage.getItem(STORAGE_SCRIPT_URL_KEY) || DEFAULT_SCRIPT_URL).trim();
+      } catch (err) {
+        return DEFAULT_SCRIPT_URL;
+      }
+    }
+
+    const appState = {
+      view: 'home',
+      boards: loadLocalBoards(),
+      editingId: null,
+      draftTitle: '',
+      draftSlots: createEmptySlots(),
+      activeBoard: null,
+      playOrder: [],
+      discardedSlots: new Set(),
+      secretSlot: null,
+      secretHidden: false,
+      hideDiscarded: false
+    };
+
+    let toastTimer = null;
+    function showToast(message, tone = 'info') {
+      const el = document.getElementById('toast-banner');
+      el.textContent = message;
+      el.className = [
+        'w-full rounded-xl border px-3.5 py-2.5 text-xs font-medium',
+        tone === 'error'
+          ? 'border-rose-500/50 bg-rose-950/60 text-rose-100'
+          : tone === 'success'
+            ? 'border-emerald-500/40 bg-emerald-950/50 text-emerald-100'
+            : 'border-neutral-700 bg-[#242424] text-neutral-100'
+      ].join(' ');
+      window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => {
+        el.classList.add('hidden');
+      }, 3600);
+    }
+
+    function updateScriptStatusBadge() {
+      const badge = document.getElementById('script-status');
+      const url = getScriptUrl();
+      if (url) {
+        badge.textContent = 'Drive configurado';
+        badge.className = 'text-[11px] px-2 py-0.5 rounded-lg bg-emerald-950/60 border border-emerald-500/40 text-emerald-200';
+      } else {
+        badge.textContent = 'Modo local';
+        badge.className = 'text-[11px] px-2 py-0.5 rounded-lg bg-neutral-900 border border-neutral-800 text-neutral-400';
+      }
+    }
+
+    function setView(viewName) {
+      appState.view = viewName;
+      document.getElementById('view-home').classList.toggle('hidden', viewName !== 'home');
+      document.getElementById('view-creator').classList.toggle('hidden', viewName !== 'creator');
+      document.getElementById('view-play').classList.toggle('hidden', viewName !== 'play');
+      document.getElementById('btn-go-home').classList.toggle('hidden', viewName === 'home');
+
+      const subtitle = document.getElementById('header-subtitle');
+      if (viewName === 'home') {
+        subtitle.textContent = 'Selecciona una temática guardada o crea una plantilla de 24 espacios';
+        renderHome();
+      } else if (viewName === 'creator') {
+        subtitle.textContent = 'Plantilla individual de 24 espacios (nombre e imagen por URL o archivo)';
+        renderCreator();
+      } else if (viewName === 'play' && appState.activeBoard) {
+        subtitle.textContent = `Partida en curso: ${appState.activeBoard.title}`;
+        renderPlay();
+      }
+    }
+
+    function normalizeBoard(raw) {
+      const incoming = Array.isArray(raw.items) ? raw.items : [];
+      const slots = createEmptySlots().map((empty, idx) => {
+        const found = incoming.find((it) => Number(it.slot) === idx + 1) || incoming[idx];
+        if (!found) return empty;
+        return {
+          slot: idx + 1,
+          name: typeof found.name === 'string' ? found.name : '',
+          image: typeof found.image === 'string' ? found.image : '',
+          sourceType: found.sourceType === 'file' ? 'file' : 'url'
+        };
+      });
+      const title = (typeof raw.title === 'string' && raw.title.trim()) ? raw.title.trim() : 'Sin título';
+      return {
+        id: raw.id || slugify(title),
+        fileName: raw.fileName || `${slugify(title)}.json`,
+        folder: 'bd/qeq',
+        title,
+        updatedAt: raw.updatedAt || new Date().toISOString(),
+        items: slots
+      };
+    }
+
+    function upsertLocalBoard(board) {
+      const idx = appState.boards.findIndex((b) => b.id === board.id);
+      if (idx >= 0) {
+        appState.boards[idx] = board;
+      } else {
+        appState.boards.unshift(board);
+      }
+      saveLocalBoards(appState.boards);
+    }
+
+    async function fetchBoardsFromDrive() {
+      const url = getScriptUrl();
+      if (!url) return;
+      try {
+        const separator = url.includes('?') ? '&' : '?';
+        const res = await fetch(`${url}${separator}action=list&folder=${encodeURIComponent('bd/qeq')}`);
+        const data = await res.json();
+        if (data && data.ok && Array.isArray(data.boards)) {
+          data.boards.forEach((b) => upsertLocalBoard(normalizeBoard(b)));
+          if (appState.view === 'home') renderHome();
+          showToast('Opciones sincronizadas desde bd/qeq en Google Drive.', 'success');
+        }
+      } catch (err) {
+        showToast('No se pudo leer Drive; se muestran las opciones guardadas en este navegador.', 'error');
+      }
+    }
+
+    function renderHome() {
+      const grid = document.getElementById('boards-grid');
+      const empty = document.getElementById('boards-empty');
+      const count = document.getElementById('boards-count');
+
+      grid.innerHTML = '';
+      count.textContent = `${appState.boards.length} ${appState.boards.length === 1 ? 'temática' : 'temáticas'}`;
+
+      if (appState.boards.length === 0) {
+        empty.classList.remove('hidden');
+        empty.classList.add('flex');
+        return;
+      }
+      empty.classList.add('hidden');
+      empty.classList.remove('flex');
+
+      appState.boards.forEach((rawBoard) => {
+        const board = normalizeBoard(rawBoard);
+        const filled = board.items.filter((it) => it.name.trim() || it.image.trim()).length;
+        const previews = board.items.filter((it) => it.image.trim()).slice(0, 4);
+
+        const card = document.createElement('article');
+        card.className = 'bg-[#222222] border border-neutral-800 hover:border-neutral-700 rounded-2xl p-3.5 flex flex-col gap-3 transition shadow-lg';
+
+        const previewGrid = document.createElement('div');
+        previewGrid.className = 'grid grid-cols-4 gap-1.5 h-16';
+        for (let i = 0; i < 4; i++) {
+          const box = document.createElement('div');
+          box.className = 'rounded-lg bg-[#191919] border border-neutral-800 overflow-hidden flex items-center justify-center text-[10px] font-semibold text-neutral-600';
+          if (previews[i]) {
+            const img = document.createElement('img');
+            img.src = previews[i].image;
+            img.alt = previews[i].name || `Espacio ${i + 1}`;
+            img.className = 'w-full h-full object-cover';
+            box.appendChild(img);
+          } else {
+            box.textContent = String(i + 1);
+          }
+          previewGrid.appendChild(box);
+        }
+
+        const meta = document.createElement('div');
+        meta.className = 'flex items-start justify-between gap-2';
+        meta.innerHTML = `
+          <div class="min-w-0">
+            <h3 class="text-sm font-bold text-neut
