@@ -454,4 +454,470 @@
         meta.className = 'flex items-start justify-between gap-2';
         meta.innerHTML = `
           <div class="min-w-0">
-            <h3 class="text-sm font-bold text-neut
+            <h3 class="text-sm font-bold text-neutral-100 truncate">${escapeHtml(board.title)}</h3>
+            <p class="text-[11px] text-neutral-400">${filled} / 24 espacios · ${escapeHtml(board.fileName)}</p>
+          </div>
+        `;
+
+        const actions = document.createElement('div');
+        actions.className = 'flex items-center gap-2 pt-1';
+
+        const playBtn = document.createElement('button');
+        playBtn.type = 'button';
+        playBtn.textContent = 'Jugar';
+        playBtn.className = 'flex-1 px-3 py-2 rounded-xl text-xs font-bold bg-[#2a73a8] hover:bg-[#3283bd] text-white transition cursor-pointer';
+        playBtn.addEventListener('click', () => startGame(board));
+
+        const editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.textContent = 'Editar';
+        editBtn.className = 'px-3 py-2 rounded-xl text-xs font-semibold bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-neutral-200 transition cursor-pointer';
+        editBtn.addEventListener('click', () => openCreator(board));
+
+        actions.appendChild(playBtn);
+        actions.appendChild(editBtn);
+
+        card.appendChild(previewGrid);
+        card.appendChild(meta);
+        card.appendChild(actions);
+        grid.appendChild(card);
+      });
+    }
+
+    function openCreator(existingBoard = null) {
+      if (existingBoard) {
+        const normalized = normalizeBoard(existingBoard);
+        appState.editingId = normalized.id;
+        appState.draftTitle = normalized.title;
+        appState.draftSlots = normalized.items.map((item) => ({ ...item }));
+      } else {
+        appState.editingId = null;
+        appState.draftTitle = '';
+        appState.draftSlots = createEmptySlots();
+      }
+      setView('creator');
+    }
+
+    function updateFilledCounter() {
+      const filled = appState.draftSlots.filter((s) => s.name.trim() || s.image.trim()).length;
+      document.getElementById('filled-counter').textContent = `${filled} / 24 completados`;
+    }
+
+    function compressImageFile(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Error leyendo archivo'));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Imagen no válida'));
+          img.onload = () => {
+            const maxSide = 320;
+            const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/webp', 0.8));
+          };
+          img.src = String(reader.result);
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function renderCreator() {
+      const titleInput = document.getElementById('board-title-input');
+      titleInput.value = appState.draftTitle;
+      updateFilledCounter();
+
+      const grid = document.getElementById('creator-grid');
+      grid.innerHTML = '';
+
+      appState.draftSlots.forEach((slotData, idx) => {
+        const card = document.createElement('div');
+        card.className = 'bg-[#f7f6f0] text-slate-900 rounded-xl p-2 flex flex-col gap-1.5 shadow-sm';
+
+        const topRow = document.createElement('div');
+        topRow.className = 'flex items-center justify-between';
+        topRow.innerHTML = `<span class="text-[10px] font-extrabold text-[#286899]">#${idx + 1}</span>`;
+
+        const clearSlotBtn = document.createElement('button');
+        clearSlotBtn.type = 'button';
+        clearSlotBtn.textContent = 'Limpiar';
+        clearSlotBtn.className = 'text-[10px] font-semibold text-slate-500 hover:text-rose-600 cursor-pointer';
+        topRow.appendChild(clearSlotBtn);
+
+        const preview = document.createElement('div');
+        preview.className = 'w-full aspect-square rounded-lg bg-[#e6e4dc] overflow-hidden flex items-center justify-center text-[10px] font-semibold text-slate-500 border border-slate-300/70';
+
+        function refreshPreview() {
+          preview.innerHTML = '';
+          if (slotData.image.trim()) {
+            const img = document.createElement('img');
+            img.src = slotData.image.trim();
+            img.alt = slotData.name || `Espacio ${idx + 1}`;
+            img.className = 'w-full h-full object-cover';
+            img.onerror = () => {
+              preview.innerHTML = '<span class="px-1 text-center text-[10px] text-rose-700">URL no válida</span>';
+            };
+            preview.appendChild(img);
+          } else {
+            preview.textContent = 'Sin imagen';
+          }
+        }
+        refreshPreview();
+
+        const nameInput = document.createElement('input');
+        nameInput.type = 'text';
+        nameInput.value = slotData.name;
+        nameInput.maxLength = 32;
+        nameInput.placeholder = 'Nombre';
+        nameInput.className = 'w-full px-2 py-1 rounded-md bg-white border border-slate-300 text-[11px] font-bold text-slate-900 placeholder:text-slate-400 outline-none focus:border-[#2a73a8]';
+        nameInput.addEventListener('input', (e) => {
+          slotData.name = e.target.value;
+          updateFilledCounter();
+        });
+
+        const urlInput = document.createElement('input');
+        urlInput.type = 'url';
+        urlInput.value = slotData.sourceType === 'url' ? slotData.image : '';
+        urlInput.placeholder = 'URL de imagen';
+        urlInput.className = 'w-full px-2 py-1 rounded-md bg-white border border-slate-300 text-[10px] text-slate-700 placeholder:text-slate-400 outline-none focus:border-[#2a73a8]';
+        urlInput.addEventListener('input', (e) => {
+          slotData.image = e.target.value.trim();
+          slotData.sourceType = 'url';
+          refreshPreview();
+          updateFilledCounter();
+        });
+
+        const fileLabel = document.createElement('label');
+        fileLabel.className = 'w-full py-1 px-2 rounded-md bg-[#286899] hover:bg-[#1f5680] text-white text-[10px] font-semibold text-center transition cursor-pointer';
+        fileLabel.textContent = slotData.sourceType === 'file' && slotData.image ? 'Cambiar archivo' : 'Subir archivo';
+
+        const fileInput = document.createElement('input');
+        fileInput.type = 'file';
+        fileInput.accept = 'image/*';
+        fileInput.className = 'sr-only';
+        fileInput.addEventListener('change', async (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          try {
+            const dataUrl = await compressImageFile(file);
+            slotData.image = dataUrl;
+            slotData.sourceType = 'file';
+            urlInput.value = '';
+            fileLabel.textContent = 'Cambiar archivo';
+            refreshPreview();
+            updateFilledCounter();
+          } catch (err) {
+            showToast('No se pudo procesar la imagen seleccionada.', 'error');
+          }
+        });
+        fileLabel.appendChild(fileInput);
+
+        clearSlotBtn.addEventListener('click', () => {
+          slotData.name = '';
+          slotData.image = '';
+          slotData.sourceType = 'url';
+          nameInput.value = '';
+          urlInput.value = '';
+          fileLabel.textContent = 'Subir archivo';
+          refreshPreview();
+          updateFilledCounter();
+        });
+
+        card.appendChild(topRow);
+        card.appendChild(preview);
+        card.appendChild(nameInput);
+        card.appendChild(urlInput);
+        card.appendChild(fileLabel);
+        grid.appendChild(card);
+      });
+    }
+
+    function buildCurrentBoardPayload() {
+      const title = document.getElementById('board-title-input').value.trim();
+      if (!title) {
+        showToast('Escribe un nombre para la opción antes de guardar.', 'error');
+        document.getElementById('board-title-input').focus();
+        return null;
+      }
+      const id = appState.editingId || slugify(title);
+      return {
+        id,
+        fileName: `${id}.json`,
+        folder: 'bd/qeq',
+        title,
+        updatedAt: new Date().toISOString(),
+        items: appState.draftSlots.map((slot, idx) => ({
+          slot: idx + 1,
+          name: slot.name.trim(),
+          image: slot.image.trim(),
+          sourceType: slot.sourceType
+        }))
+      };
+    }
+
+    function downloadBoardJson(payload) {
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = payload.fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    async function saveBoardToDrive() {
+      const payload = buildCurrentBoardPayload();
+      if (!payload) return;
+
+      upsertLocalBoard(payload);
+      appState.editingId = payload.id;
+
+      const scriptUrl = getScriptUrl();
+      if (!scriptUrl) {
+        downloadBoardJson(payload);
+        showToast(`Guardado en este navegador y descargado ${payload.fileName}. Configura "Script Drive" para enviarlo directo a bd/qeq.`, 'info');
+        return;
+      }
+
+      const saveBtn = document.getElementById('btn-save-json');
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'Guardando...';
+
+      try {
+        const res = await fetch(scriptUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'save',
+            folder: 'bd/qeq',
+            fileName: payload.fileName,
+            data: payload
+          })
+        });
+        const result = await res.json();
+        if (result && result.ok) {
+          showToast(`Archivo ${payload.fileName} guardado en Drive (bd/qeq).`, 'success');
+        } else {
+          throw new Error((result && result.error) || 'Respuesta inesperada del script');
+        }
+      } catch (err) {
+        showToast('Guardado en local, pero falló el envío al script de Drive. Revisa la URL o permisos.', 'error');
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = 'Guardar JSON en bd/qeq';
+      }
+    }
+
+    function startGame(board) {
+      const normalized = normalizeBoard(board);
+      appState.activeBoard = normalized;
+      appState.playOrder = normalized.items.map((item) => item.slot);
+      appState.discardedSlots = new Set();
+      appState.secretHidden = false;
+      appState.hideDiscarded = false;
+
+      const candidates = normalized.items.filter((it) => it.name.trim() || it.image.trim());
+      appState.secretSlot = candidates.length
+        ? candidates[Math.floor(Math.random() * candidates.length)].slot
+        : 1;
+
+      setView('play');
+    }
+
+    function renderPlay() {
+      const board = appState.activeBoard;
+      if (!board) return;
+
+      const secretItem = board.items.find((it) => it.slot === appState.secretSlot) || board.items[0];
+      const secretThumb = document.getElementById('secret-thumb');
+      const secretName = document.getElementById('secret-name');
+      const toggleSecretBtn = document.getElementById('btn-toggle-secret');
+
+      secretThumb.innerHTML = '';
+      if (appState.secretHidden) {
+        secretThumb.textContent = 'OCULTO';
+        secretName.textContent = 'Personaje oculto';
+        toggleSecretBtn.textContent = 'Mostrar';
+      } else {
+        toggleSecretBtn.textContent = 'Ocultar';
+        secretName.textContent = secretItem.name || `Espacio #${secretItem.slot}`;
+        if (secretItem.image) {
+          const img = document.createElement('img');
+          img.src = secretItem.image;
+          img.alt = secretName.textContent;
+          img.className = 'w-full h-full object-cover';
+          secretThumb.appendChild(img);
+        } else {
+          secretThumb.textContent = `#${secretItem.slot}`;
+        }
+      }
+
+      document.getElementById('btn-toggle-discarded').textContent = appState.hideDiscarded
+        ? 'Mostrar descartados'
+        : 'Ocultar descartados';
+
+      const grid = document.getElementById('play-grid');
+      grid.innerHTML = '';
+
+      appState.playOrder.forEach((slotNum) => {
+        const item = board.items.find((it) => it.slot === slotNum);
+        if (!item) return;
+        const isDiscarded = appState.discardedSlots.has(item.slot);
+        if (appState.hideDiscarded && isDiscarded) return;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.setAttribute('aria-pressed', String(isDiscarded));
+        btn.className = [
+          'rounded-xl p-1.5 flex flex-col gap-1.5 text-left transition cursor-pointer select-none shadow',
+          isDiscarded
+            ? 'bg-[#d8d7d0]/55 text-slate-600 opacity-45 scale-[0.98]'
+            : 'bg-[#f7f6f0] text-[#1e4e73] hover:bg-white active:scale-[0.98]'
+        ].join(' ');
+
+        const imgWrap = document.createElement('div');
+        imgWrap.className = 'relative w-full aspect-square rounded-lg bg-[#e6e4dc] overflow-hidden flex items-center justify-center text-[10px] font-bold text-slate-500';
+        if (item.image) {
+          const img = document.createElement('img');
+          img.src = item.image;
+          img.alt = item.name || `Espacio ${item.slot}`;
+          img.className = isDiscarded ? 'w-full h-full object-cover grayscale' : 'w-full h-full object-cover';
+          imgWrap.appendChild(img);
+        } else {
+          imgWrap.textContent = `#${item.slot}`;
+        }
+
+        const label = document.createElement('span');
+        label.className = [
+          'w-full px-1 pb-0.5 text-[11px] sm:text-xs font-extrabold truncate text-center',
+          isDiscarded ? 'line-through' : ''
+        ].join(' ');
+        label.textContent = item.name || `Espacio ${item.slot}`;
+
+        btn.appendChild(imgWrap);
+        btn.appendChild(label);
+
+        btn.addEventListener('click', () => {
+          if (appState.discardedSlots.has(item.slot)) {
+            appState.discardedSlots.delete(item.slot);
+          } else {
+            appState.discardedSlots.add(item.slot);
+          }
+          renderPlay();
+        });
+
+        grid.appendChild(btn);
+      });
+
+      const activeCount = SLOT_COUNT - appState.discardedSlots.size;
+      document.getElementById('remaining-counter').textContent = `${activeCount} activos`;
+    }
+
+    function escapeHtml(text) {
+      return String(text).replace(/[&<>"']/g, (ch) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[ch]));
+    }
+
+    function bindEvents() {
+      document.getElementById('btn-go-home').addEventListener('click', () => setView('home'));
+      document.getElementById('btn-open-creator').addEventListener('click', () => openCreator(null));
+      document.getElementById('btn-empty-create').addEventListener('click', () => openCreator(null));
+
+      document.getElementById('btn-config-toggle').addEventListener('click', () => {
+        const panel = document.getElementById('script-config-panel');
+        const hidden = panel.classList.contains('hidden');
+        panel.classList.toggle('hidden', !hidden);
+        panel.classList.toggle('flex', hidden);
+        document.getElementById('script-url-input').value = getScriptUrl();
+      });
+
+      document.getElementById('btn-save-script-url').addEventListener('click', () => {
+        const val = document.getElementById('script-url-input').value.trim();
+        try {
+          window.localStorage.setItem(STORAGE_SCRIPT_URL_KEY, val);
+        } catch (err) {
+          // Ignora errores de almacenamiento
+        }
+        updateScriptStatusBadge();
+        showToast(val ? 'URL de Google Apps Script guardada.' : 'URL eliminada; modo local activo.', 'success');
+      });
+
+      document.getElementById('btn-sync-drive').addEventListener('click', () => {
+        fetchBoardsFromDrive();
+      });
+
+      document.getElementById('board-title-input').addEventListener('input', (e) => {
+        appState.draftTitle = e.target.value;
+      });
+
+      document.getElementById('btn-reset-creator').addEventListener('click', () => {
+        appState.draftSlots = createEmptySlots();
+        renderCreator();
+      });
+
+      document.getElementById('btn-download-json').addEventListener('click', () => {
+        const payload = buildCurrentBoardPayload();
+        if (!payload) return;
+        upsertLocalBoard(payload);
+        downloadBoardJson(payload);
+        showToast(`Descargado ${payload.fileName}.`, 'success');
+      });
+
+      document.getElementById('btn-save-json').addEventListener('click', () => {
+        saveBoardToDrive();
+      });
+
+      document.getElementById('btn-random-secret').addEventListener('click', () => {
+        if (!appState.activeBoard) return;
+        const candidates = appState.activeBoard.items.filter((it) => it.name.trim() || it.image.trim());
+        const pool = candidates.length ? candidates : appState.activeBoard.items;
+        appState.secretSlot = pool[Math.floor(Math.random() * pool.length)].slot;
+        renderPlay();
+      });
+
+      document.getElementById('btn-toggle-secret').addEventListener('click', () => {
+        appState.secretHidden = !appState.secretHidden;
+        renderPlay();
+      });
+
+      document.getElementById('btn-toggle-discarded').addEventListener('click', () => {
+        appState.hideDiscarded = !appState.hideDiscarded;
+        renderPlay();
+      });
+
+      document.getElementById('btn-shuffle-board').addEventListener('click', () => {
+        for (let i = appState.playOrder.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [appState.playOrder[i], appState.playOrder[j]] = [appState.playOrder[j], appState.playOrder[i]];
+        }
+        renderPlay();
+      });
+
+      document.getElementById('btn-edit-current').addEventListener('click', () => {
+        if (appState.activeBoard) openCreator(appState.activeBoard);
+      });
+
+      document.getElementById('btn-reset-round').addEventListener('click', () => {
+        appState.discardedSlots = new Set();
+        renderPlay();
+      });
+    }
+
+    updateScriptStatusBadge();
+    bindEvents();
+    setView('home');
+    fetchBoardsFromDrive();
+  </script>
+</body>
+</html>
