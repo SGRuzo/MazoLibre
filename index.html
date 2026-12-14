@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quién es Quién - Tableros Personalizados</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet" />
+</head>
+<body class="min-h-screen bg-[#191919] text-neutral-100 font-['Inter',sans-serif] flex flex-col items-center justify-start px-2.5 py-4 sm:px-5 sm:py-6 selection:bg-sky-200 selection:text-slate-900">
+  <div class="w-full max-w-6xl flex flex-col gap-4">
+    <!-- Cabecera principal -->
+    <header class="w-full bg-[#222222] border border-neutral-800 rounded-2xl p-3.5 sm:p-4 shadow-xl flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <span class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#2a73a8] text-white font-extrabold text-sm shadow-inner">Q</span>
+        <div>
+          <h1 class="text-sm sm:text-base font-bold tracking-tight leading-tight text-neutral-100">Quién es Quién</h1>
+          <p id="header-subtitle" class="text-[11px] text-neutral-400">Selecciona una temática guardada o crea una plantilla de 24 espacios</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          id="btn-go-home"
+          class="hidden px-3 py-2 rounded-xl text-xs font-semibold bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-neutral-100 transition cursor-pointer"
+        >
+          Inicio
+        </button>
+        <button
+          type="button"
+          id="btn-config-toggle"
+          class="px-3 py-2 rounded-xl text-xs font-semibold bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-neutral-200 transition cursor-pointer"
+        >
+          Script Drive
+        </button>
+        <button
+          type="button"
+          id="btn-open-creator"
+          class="px-3.5 py-2 rounded-xl text-xs font-bold bg-[#2a73a8] hover:bg-[#3283bd] text-white transition shadow cursor-pointer"
+        >
+          Crear opción
+        </button>
+      </div>
+    </header>
+
+    <!-- Panel desplegable para configurar la URL del Google Apps Script -->
+    <section
+      id="script-config-panel"
+      class="hidden w-full bg-[#222222] border border-neutral-800 rounded-2xl p-3.5 sm:p-4 flex-col gap-2.5"
+    >
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-neutral-200">Conexión con Google Apps Script (carpeta bd/qeq)</h2>
+          <p class="text-[11px] text-neutral-400">Pega la URL de tu aplicación web desplegada en Apps Script para listar y guardar archivos JSON en Drive.</p>
+        </div>
+        <span id="script-status" class="text-[11px] px-2 py-0.5 rounded-lg bg-neutral-900 border border-neutral-800 text-neutral-400">Modo local</span>
+      </div>
+      <div class="flex flex-col sm:flex-row gap-2">
+        <input
+          type="url"
+          id="script-url-input"
+          placeholder="https://script.google.com/macros/s/AKfycbzUGEe9IfznPDNNURvJXkX4AKqSdOfSBO-fDfkQ4fPlB-rpHaIYvHqmTVgKtQphaMu7Sw/exec"
+          class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[#191919] border border-neutral-700 text-xs text-neutral-100 placeholder:text-neutral-500 outline-none focus:border-sky-400"
+        />
+        <button
+          type="button"
+          id="btn-save-script-url"
+          class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-neutral-100 text-neutral-900 hover:bg-white transition cursor-pointer"
+        >
+          Guardar URL
+        </button>
+        <button
+          type="button"
+          id="btn-sync-drive"
+          class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#2a73a8] hover:bg-[#3283bd] text-white transition cursor-pointer"
+        >
+          Recargar Drive
+        </button>
+      </div>
+    </section>
+
+    <!-- Aviso de estado / feedback -->
+    <div
+      id="toast-banner"
+      class="hidden w-full rounded-xl border border-neutral-700 bg-[#242424] px-3.5 py-2.5 text-xs font-medium text-neutral-100"
+      role="status"
+    ></div>
+
+    <!-- VISTA 1: Pantalla inicial de opciones creadas -->
+    <section id="view-home" class="w-full flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 px-0.5">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-neutral-400">Opciones disponibles</h2>
+        <span id="boards-count" class="text-[11px] text-neutral-500">0 temáticas</span>
+      </div>
+
+      <div id="boards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+
+      <div
+        id="boards-empty"
+        class="hidden w-full rounded-2xl border border-dashed border-neutral-700 bg-[#202020] p-8 text-center flex-col items-center gap-3"
+      >
+        <p class="text-sm font-semibold text-neutral-200">Todavía no hay ninguna opción guardada</p>
+        <p class="text-xs text-neutral-400 max-w-md">
+          Crea tu primera temática de 24 personajes con nombre e imagen (por URL o archivo local) y guárdala en JSON dentro de <span class="text-neutral-200 font-semibold">bd/qeq</span>.
+        </p>
+        <button
+          type="button"
+          id="btn-empty-create"
+          class="px-4 py-2 rounded-xl text-xs font-bold bg-[#2a73a8] hover:bg-[#3283bd] text-white transition cursor-pointer"
+        >
+          Crear primera opción
+        </button>
+      </div>
+    </section>
+
+    <!-- VISTA 2: Editor de plantilla individual de 24 espacios -->
+    <section id="view-creator" class="hidden w-full flex-col gap-4">
+      <div class="w-full bg-[#222222] border border-neutral-800 rounded-2xl p-3.5 sm:p-4 flex flex-col gap-3">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <div class="flex-1 min-w-[220px] flex flex-col gap-1">
+            <label for="board-title-input" class="text-[11px] font-bold uppercase tracking-wider text-neutral-400">
+              Nombre de la opción o temática
+            </label>
+            <input
+              type="text"
+              id="board-title-input"
+              maxlength="60"
+              placeholder="Ej: Aquí no hay quien viva"
+              class="w-full px-3 py-2 rounded-xl bg-[#191919] border border-neutral-700 text-sm font-semibold text-neutral-100 placeholder:text-neutral-500 outline-none focus:border-sky-400"
+            />
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="filled-counter" class="text-xs font-semibold text-neutral-400 px-2.5 py-2 rounded-xl bg-[#191919] border border-neutral-800">
+              0 / 24 completados
+            </span>
+            <button
+              type="button"
+              id="btn-reset-creator"
+              class="px-3 py-2 rounded-xl text-xs font-semibold bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-neutral-200 transition cursor-pointer"
+            >
+              Vaciar 24 espacios
+            </button>
+            <button
+              type="button"
+              id="btn-download-json"
+              class="px-3 py-2 rounded-xl text-xs font-semibold bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-neutral-100 transition cursor-pointer"
+            >
+              Descargar JSON
+            </button>
+            <button
+              type="button"
+              id="btn-save-json"
+              class="px-4 py-2 rounded-xl text-xs font-bold bg-[#2a73a8] hover:bg-[#3283bd] text-white transition shadow cursor-pointer"
+            >
+              Guardar JSON en bd/qeq
+            </button>
+          </div>
+        </div>
+        <p class="text-[11px] text-neutral-400">
+          Las imágenes subidas desde archivo se redimensionan y comprimen automáticamente en el navegador para que el JSON sea ligero al guardarlo en Google Drive.
+        </p>
+      </div>
+
+      <!-- Cuadrícula de 24 espacios (6 x 4 en escritorio) -->
+      <div class="w-full rounded-2xl bg-gradient-to-b from-[#3b84b8] via-[#2b73a6] to-[#1e5782] p-3 sm:p-4 shadow-2xl border border-sky-300/20">
+        <div id="creator-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5"></div>
+      </div>
+    </section>
+
+    <!-- VISTA 3: Tablero individual de partida -->
+    <section id="view-play" class="hidden w-full flex-col gap-3">
+      <div class="w-full bg-[#222222] border border-neutral-800 rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+        <!-- Personaje secreto propio -->
+        <div class="flex items-center gap-3">
+          <div id="secret-thumb" class="w-12 h-12 rounded-xl bg-[#191919] border border-neutral-700 overflow-hidden flex items-center justify-center text-[10px] font-bold text-neutral-400 shrink-0">
+            --
+          </div>
+          <div>
+            <p class="text-[10px] font-bold uppercase tracking-wider text-neutral-400">Tu personaje secreto</p>
+            <p id="secret-name" class="text-sm font-bold text-neutral-100">Sin elegir</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 ml-1">
+            <button
+              type="button"
+              id="btn-random-secret"
+              class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-neutral-100 transition cursor-pointer"
+            >
+              Aleatorio
+            </button>
+            <button
+              type="button"
+              id="btn-toggle-secret"
+              class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-neutral-300 transition cursor-pointer"
+            >
+              Ocultar
+            </button>
+          </div>
+        </div>
+
+        <!-- Controles de partida -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            id="btn-toggle-discarded"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-neutral-100 transition cursor-pointer"
+          >
+            Ocultar descartados
+          </button>
+          <button
+            type="button"
+            id="btn-shuffle-board"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-neutral-100 transition cursor-pointer"
+          >
+            Mezclar
+          </button>
+          <button
+            type="button"
+            id="btn-edit-current"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-neutral-200 transition cursor-pointer"
+          >
+            Editar plantilla
+          </button>
+          <button
+            type="button"
+            id="btn-reset-round"
+            class="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-600/90 hover:bg-rose-500 text-white transition cursor-pointer"
+          >
+            Reiniciar ronda
+          </button>
+        </div>
+      </div>
+
+      <main class="w-full rounded-2xl bg-gradient-to-b from-[#3b84b8] via-[#2b73a6] to-[#1e5782] p-3 sm:p-4 shadow-2xl border border-sky-300/20">
+        <div id="play-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5"></div>
+        <footer class="mt-3 pt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-sky-100/85 font-medium">
+          <span>Pulsa una ficha para descartarla o recuperarla</span>
+          <span id="remaining-counter" class="rounded-lg bg-slate-900/25 px-2.5 py-0.5 text-sky-50">24 activos</span>
+        </footer>
+      </main>
+    </section>
+  </div>
+
+  <script>
+    const SLOT_COUNT = 24;
+    const STORAGE_BOARDS_KEY = 'qeq_boards_v1';
+    const STORAGE_SCRIPT_URL_KEY = 'qeq_apps_script_url_v1';
+    const DEFAULT_SCRIPT_URL = '';
+
+    function createEmptySlots() {
+      return Array.from({ length: SLOT_COUNT }, (_, idx) => ({
+        slot: idx + 1,
+        name: '',
+        image: '',
+        sourceType: 'url'
+      }));
+    }
+
+    function slugify(text) {
+      return (text || 'tematica')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '') || 'tematica';
+    }
+
+    function loadLocalBoards() {
+      try {
+        const raw = window.localStorage.getItem(STORAGE_BOARDS_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (err) {
+        return [];
+      }
+    }
+
+    function saveLocalBoards(boards) {
+      try {
+        window.localStorage.setItem(STORAGE_BOARDS_KEY, JSON.stringify(boards));
+      } catch (err) {
+        // Ignora si el almacenamiento del navegador está lleno
+      }
+    }
+
+    function getScriptUrl() {
+      try {
+        return (window.localStorage.getItem(STORAGE_SCRIPT_URL_KEY) || DEFAULT_SCRIPT_URL).trim();
+      } catch (err) {
+        return DEFAULT_SCRIPT_URL;
+      }
+    }
+
+    const appState = {
+      view: 'home',
+      boards: loadLocalBoards(),
+      editingId: null,
+      draftTitle: '',
+      draftSlots: createEmptySlots(),
+      activeBoard: null,
+      playOrder: [],
+      discardedSlots: new Set(),
+      secretSlot: null,
+      secretHidden: false,
+      hideDiscarded: false
+    };
+
+    let toastTimer = null;
+    function showToast(message, tone = 'info') {
+      const el = document.getElementById('toast-banner');
+      el.textContent = message;
+      el.className = [
+        'w-full rounded-xl border px-3.5 py-2.5 text-xs font-medium',
+        tone === 'error'
+          ? 'border-rose-500/50 bg-rose-950/60 text-rose-100'
+          : tone === 'success'
+            ? 'border-emerald-500/40 bg-emerald-950/50 text-emerald-100'
+            : 'border-neutral-700 bg-[#242424] text-neutral-100'
+      ].join(' ');
+      window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => {
+        el.classList.add('hidden');
+      }, 3600);
+    }
+
+    function updateScriptStatusBadge() {
+      const badge = document.getElementById('script-status');
+      const url = getScriptUrl();
+      if (url) {
+        badge.textContent = 'Drive configurado';
+        badge.className = 'text-[11px] px-2 py-0.5 rounded-lg bg-emerald-950/60 border border-emerald-500/40 text-emerald-200';
+      } else {
+        badge.textContent = 'Modo local';
+        badge.className = 'text-[11px] px-2 py-0.5 rounded-lg bg-neutral-900 border border-neutral-800 text-neutral-400';
+      }
+    }
+
+    function setView(viewName) {
+      appState.view = viewName;
+      document.getElementById('view-home').classList.toggle('hidden', viewName !== 'home');
+      document.getElementById('view-creator').classList.toggle('hidden', viewName !== 'creator');
+      document.getElementById('view-play').classList.toggle('hidden', viewName !== 'play');
+      document.getElementById('btn-go-home').classList.toggle('hidden', viewName === 'home');
+
+      const subtitle = document.getElementById('header-subtitle');
+      if (viewName === 'home') {
+        subtitle.textContent = 'Selecciona una temática guardada o crea una plantilla de 24 espacios';
+        renderHome();
+      } else if (viewName === 'creator') {
+        subtitle.textContent = 'Plantilla individual de 24 espacios (nombre e imagen por URL o archivo)';
+        renderCreator();
+      } else if (viewName === 'play' && appState.activeBoard) {
+        subtitle.textContent = `Partida en curso: ${appState.activeBoard.title}`;
+        renderPlay();
+      }
+    }
+
+    function normalizeBoard(raw) {
+      const incoming = Array.isArray(raw.items) ? raw.items : [];
+      const slots = createEmptySlots().map((empty, idx) => {
+        const found = incoming.find((it) => Number(it.slot) === idx + 1) || incoming[idx];
+        if (!found) return empty;
+        return {
+          slot: idx + 1,
+          name: typeof found.name === 'string' ? found.name : '',
+          image: typeof found.image === 'string' ? found.image : '',
+          sourceType: found.sourceType === 'file' ? 'file' : 'url'
+        };
+      });
+      const title = (typeof raw.title === 'string' && raw.title.trim()) ? raw.title.trim() : 'Sin título';
+      return {
+        id: raw.id || slugify(title),
+        fileName: raw.fileName || `${slugify(title)}.json`,
+        folder: 'bd/qeq',
+        title,
+        updatedAt: raw.updatedAt || new Date().toISOString(),
+        items: slots
+      };
+    }
+
+    function upsertLocalBoard(board) {
+      const idx = appState.boards.findIndex((b) => b.id === board.id);
+      if (idx >= 0) {
+        appState.boards[idx] = board;
+      } else {
+        appState.boards.unshift(board);
+      }
+      saveLocalBoards(appState.boards);
+    }
+
+    async function fetchBoardsFromDrive() {
+      const url = getScriptUrl();
+      if (!url) return;
+      try {
+        const separator = url.includes('?') ? '&' : '?';
+        const res = await fetch(`${url}${separator}action=list&folder=${encodeURIComponent('bd/qeq')}`);
+        const data = await res.json();
+        if (data && data.ok && Array.isArray(data.boards)) {
+          data.boards.forEach((b) => upsertLocalBoard(normalizeBoard(b)));
+          if (appState.view === 'home') renderHome();
+          showToast('Opciones sincronizadas desde bd/qeq en Google Drive.', 'success');
+        }
+      } catch (err) {
+        showToast('No se pudo leer Drive; se muestran las opciones guardadas en este navegador.', 'error');
+      }
+    }
+
+    function renderHome() {
+      const grid = document.getElementById('boards-grid');
+      const empty = document.getElementById('boards-empty');
+      const count = document.getElementById('boards-count');
+
+      grid.innerHTML = '';
+      count.textContent = `${appState.boards.length} ${appState.boards.length === 1 ? 'temática' : 'temáticas'}`;
+
+      if (appState.boards.length === 0) {
+        empty.classList.remove('hidden');
+        empty.classList.add('flex');
+        return;
+      }
+      empty.classList.add('hidden');
+      empty.classList.remove('flex');
+
+      appState.boards.forEach((rawBoard) => {
+        const board = normalizeBoard(rawBoard);
+        const filled = board.items.filter((it) => it.name.trim() || it.image.trim()).length;
+        const previews = board.items.filter((it) => it.image.trim()).slice(0, 4);
+
+        const card = document.createElement('article');
+        card.className = 'bg-[#222222] border border-neutral-800 hover:border-neutral-700 rounded-2xl p-3.5 flex flex-col gap-3 transition shadow-lg';
+
+        const previewGrid = document.createElement('div');
+        previewGrid.className = 'grid grid-cols-4 gap-1.5 h-16';
+        for (let i = 0; i < 4; i++) {
+          const box = document.createElement('div');
+          box.className = 'rounded-lg bg-[#191919] border border-neutral-800 overflow-hidden flex items-center justify-center text-[10px] font-semibold text-neutral-600';
+          if (previews[i]) {
+            const img = document.createElement('img');
+            img.src = previews[i].image;
+            img.alt = previews[i].name || `Espacio ${i + 1}`;
+            img.className = 'w-full h-full object-cover';
+            box.appendChild(img);
+          } else {
+            box.textContent = String(i + 1);
+          }
+          previewGrid.appendChild(box);
+        }
+
+        const meta = document.createElement('div');
+        meta.className = 'flex items-start justify-between gap-2';
+        meta.innerHTML = `
+          <div class="min-w-0">
+            <h3 class="text-sm font-bold text-neutral-100 truncate">${escapeHtml(board.title)}</h3>
+            <p class="text-[11px] text-neutral-400">${filled} / 24 espacios · ${escapeHtml(board.fileName)}</p>
+          </div>
+        `;
+
+        const actions = document.createElement('div');
+        actions.className = 'flex items-center gap-2 pt-1';
+
+        const playBtn = document.createElement('button');
+        playBtn.type = 'button';
+        playBtn.textContent = 'Jugar';
+        playBtn.className = 'flex-1 px-3 py-2 rounded-xl text-xs font-bold bg-[#2a73a8] hover:bg-[#3283bd] text-white transition cursor-pointer';
+        playBtn.addEventListener('click', () => startGame(board));
+
+        const editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.textContent = 'Editar';
+        editBtn.className = 'px-3 py-2 rounded-xl text-xs font-semibold bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-neutral-200 transition cursor-pointer';
+        editBtn.addEventListener('click', () => openCreator(board));
+
+        actions.appendChild(playBtn);
+        actions.appendChild(editBtn);
+
+        card.appendChild(previewGrid);
+        card.appendChild(meta);
+        card.appendChild(actions);
+        grid.appendChild(card);
+      });
+    }
+
+    function openCreator(existingBoard = null) {
+      if (existingBoard) {
+        const normalized = normalizeBoard(existingBoard);
+        appState.editingId = normalized.id;
+        appState.draftTitle = normalized.title;
+        appState.draftSlots = normalized.items.map((item) => ({ ...item }));
+      } else {
+        appState.editingId = null;
+        appState.draftTitle = '';
+        appState.draftSlots = createEmptySlots();
+      }
+      setView('creator');
+    }
+
+    function updateFilledCounter() {
+      const filled = appState.draftSlots.filter((s) => s.name.trim() || s.image.trim()).length;
+      document.getElementById('filled-counter').textContent = `${filled} / 24 completados`;
+    }
+
+    function compressImageFile(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Error leyendo archivo'));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Imagen no válida'));
+          img.onload = () => {
+            const maxSide = 320;
+            const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/webp', 0.8));
+          };
+          img.src = String(reader.result);
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function renderCreator() {
+      const titleInput = document.getElementById('board-title-input');
+      titleInput.value = appState.draftTitle;
+      updateFilledCounter();
+
+      const grid = document.getElementById('creator-grid');
+      grid.innerHTML = '';
+
+      appState.draftSlots.forEach((slotData, idx) => {
+        const card = document.createElement('div');
+        card.className = 'bg-[#f7f6f0] text-slate-900 rounded-xl p-2 flex flex-col gap-1.5 shadow-sm';
+
+        const topRow = document.createElement('div');
+        topRow.className = 'flex items-center justify-between';
+        topRow.innerHTML = `<span class="text-[10px] font-extrabold text-[#286899]">#${idx + 1}</span>`;
+
+        const clearSlotBtn = document.createElement('button');
+        clearSlotBtn.type = 'button';
+        clearSlotBtn.textContent = 'Limpiar';
+        clearSlotBtn.className = 'text-[10px] font-semibold text-slate-500 hover:text-rose-600 cursor-pointer';
+        topRow.appendChild(clearSlotBtn);
+
+        const preview = document.createElement('div');
+        preview.className = 'w-full aspect-square rounded-lg bg-[#e6e4dc] overflow-hidden flex items-center justify-center text-[10px] font-semibold text-slate-500 border border-slate-300/70';
+
+        function refreshPreview() {
+          preview.innerHTML = '';
+          if (slotData.image.trim()) {
+            const img = document.createElement('img');
+            img.src = slotData.image.trim();
+            img.alt = slotData.name || `Espacio ${idx + 1}`;
+            img.className = 'w-full h-full object-cover';
+            img.onerror = () => {
+              preview.innerHTML = '<span class="px-1 text-center text-[10px] text-rose-700">URL no válida</span>';
+            };
+            preview.appendChild(img);
+          } else {
+            preview.textContent = 'Sin imagen';
+          }
+        }
+        refreshPreview();
+
+        const nameInput = document.createElement('input');
+        nameInput.type = 'text';
+        nameInput.value = slotData.name;
+        nameInput.maxLength = 32;
+        nameInput.placeholder = 'Nombre';
+        nameInput.className = 'w-full px-2 py-1 rounded-md bg-white border border-slate-300 text-[11px] font-bold text-slate-900 placeholder:text-slate-400 outline-none focus:border-[#2a73a8]';
+        nameInput.addEventListener('input', (e) => {
+          slotData.name = e.target.value;
+          updateFilledCounter();
+        });
+
+        const urlInput = document.createElement('input');
+        urlInput.type = 'url';
+        urlInput.value = slotData.sourceType === 'url' ? slotData.image : '';
+        urlInput.placeholder = 'URL de imagen';
+        urlInput.className = 'w-full px-2 py-1 rounded-md bg-white border border-slate-300 text-[10px] text-slate-700 placeholder:text-slate-400 outline-none focus:border-[#2a73a8]';
+        urlInput.addEventListener('input', (e) => {
+          slotData.image = e.target.value.trim();
+          slotData.sourceType = 'url';
+          refreshPreview();
+          updateFilledCounter();
+        });
+
+        const fileLabel = document.createElement('label');
+        fileLabel.className = 'w-full py-1 px-2 rounded-md bg-[#286899] hover:bg-[#1f5680] text-white text-[10px] font-semibold text-center transition cursor-pointer';
+        fileLabel.textContent = slotData.sourceType === 'file' && slotData.image ? 'Cambiar archivo' : 'Subir archivo';
+
+        const fileInput = document.createElement('input');
+        fileInput.type = 'file';
+        fileInput.accept = 'image/*';
+        fileInput.className = 'sr-only';
+        fileInput.addEventListener('change', async (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          try {
+            const dataUrl = await compressImageFile(file);
+            slotData.image = dataUrl;
+            slotData.sourceType = 'file';
+            urlInput.value = '';
+            fileLabel.textContent = 'Cambiar archivo';
+            refreshPreview();
+            updateFilledCounter();
+          } catch (err) {
+            showToast('No se pudo procesar la imagen seleccionada.', 'error');
+          }
+        });
+        fileLabel.appendChild(fileInput);
+
+        clearSlotBtn.addEventListener('click', () => {
+          slotData.name = '';
+          slotData.image = '';
+          slotData.sourceType = 'url';
+          nameInput.value = '';
+          urlInput.value = '';
+          fileLabel.textContent = 'Subir archivo';
+          refreshPreview();
+          updateFilledCounter();
+        });
+
+        card.appendChild(topRow);
+        card.appendChild(preview);
+        card.appendChild(nameInput);
+        card.appendChild(urlInput);
+        card.appendChild(fileLabel);
+        grid.appendChild(card);
+      });
+    }
+
+    function buildCurrentBoardPayload() {
+      const title = document.getElementById('board-title-input').value.trim();
+      if (!title) {
+        showToast('Escribe un nombre para la opción antes de guardar.', 'error');
+        document.getElementById('board-title-input').focus();
+        return null;
+      }
+      const id = appState.editingId || slugify(title);
+      return {
+        id,
+        fileName: `${id}.json`,
+        folder: 'bd/qeq',
+        title,
+        updatedAt: new Date().toISOString(),
+        items: appState.draftSlots.map((slot, idx) => ({
+          slot: idx + 1,
+          name: slot.name.trim(),
+          image: slot.image.trim(),
+          sourceType: slot.sourceType
+        }))
+      };
+    }
+
+    function downloadBoardJson(payload) {
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = payload.fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    async function saveBoardToDrive() {
+      const payload = buildCurrentBoardPayload();
+      if (!payload) return;
+
+      upsertLocalBoard(payload);
+      appState.editingId = payload.id;
+
+      const scriptUrl = getScriptUrl();
+      if (!scriptUrl) {
+        downloadBoardJson(payload);
+        showToast(`Guardado en este navegador y descargado ${payload.fileName}. Configura "Script Drive" para enviarlo directo a bd/qeq.`, 'info');
+        return;
+      }
+
+      const saveBtn = document.getElementById('btn-save-json');
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'Guardando...';
+
+      try {
+        const res = await fetch(scriptUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'save',
+            folder: 'bd/qeq',
+            fileName: payload.fileName,
+            data: payload
+          })
+        });
+        const result = await res.json();
+        if (result && result.ok) {
+          showToast(`Archivo ${payload.fileName} guardado en Drive (bd/qeq).`, 'success');
+        } else {
+          throw new Error((result && result.error) || 'Respuesta inesperada del script');
+        }
+      } catch (err) {
+        showToast('Guardado en local, pero falló el envío al script de Drive. Revisa la URL o permisos.', 'error');
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = 'Guardar JSON en bd/qeq';
+      }
+    }
+
+    function startGame(board) {
+      const normalized = normalizeBoard(board);
+      appState.activeBoard = normalized;
+      appState.playOrder = normalized.items.map((item) => item.slot);
+      appState.discardedSlots = new Set();
+      appState.secretHidden = false;
+      appState.hideDiscarded = false;
+
+      const candidates = normalized.items.filter((it) => it.name.trim() || it.image.trim());
+      appState.secretSlot = candidates.length
+        ? candidates[Math.floor(Math.random() * candidates.length)].slot
+        : 1;
+
+      setView('play');
+    }
+
+    function renderPlay() {
+      const board = appState.activeBoard;
+      if (!board) return;
+
+      const secretItem = board.items.find((it) => it.slot === appState.secretSlot) || board.items[0];
+      const secretThumb = document.getElementById('secret-thumb');
+      const secretName = document.getElementById('secret-name');
+      const toggleSecretBtn = document.getElementById('btn-toggle-secret');
+
+      secretThumb.innerHTML = '';
+      if (appState.secretHidden) {
+        secretThumb.textContent = 'OCULTO';
+        secretName.textContent = 'Personaje oculto';
+        toggleSecretBtn.textContent = 'Mostrar';
+      } else {
+        toggleSecretBtn.textContent = 'Ocultar';
+        secretName.textContent = secretItem.name || `Espacio #${secretItem.slot}`;
+        if (secretItem.image) {
+          const img = document.createElement('img');
+          img.src = secretItem.image;
+          img.alt = secretName.textContent;
+          img.className = 'w-full h-full object-cover';
+          secretThumb.appendChild(img);
+        } else {
+          secretThumb.textContent = `#${secretItem.slot}`;
+        }
+      }
+
+      document.getElementById('btn-toggle-discarded').textContent = appState.hideDiscarded
+        ? 'Mostrar descartados'
+        : 'Ocultar descartados';
+
+      const grid = document.getElementById('play-grid');
+      grid.innerHTML = '';
+
+      appState.playOrder.forEach((slotNum) => {
+        const item = board.items.find((it) => it.slot === slotNum);
+        if (!item) return;
+        const isDiscarded = appState.discardedSlots.has(item.slot);
+        if (appState.hideDiscarded && isDiscarded) return;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.setAttribute('aria-pressed', String(isDiscarded));
+        btn.className = [
+          'rounded-xl p-1.5 flex flex-col gap-1.5 text-left transition cursor-pointer select-none shadow',
+          isDiscarded
+            ? 'bg-[#d8d7d0]/55 text-slate-600 opacity-45 scale-[0.98]'
+            : 'bg-[#f7f6f0] text-[#1e4e73] hover:bg-white active:scale-[0.98]'
+        ].join(' ');
+
+        const imgWrap = document.createElement('div');
+        imgWrap.className = 'relative w-full aspect-square rounded-lg bg-[#e6e4dc] overflow-hidden flex items-center justify-center text-[10px] font-bold text-slate-500';
+        if (item.image) {
+          const img = document.createElement('img');
+          img.src = item.image;
+          img.alt = item.name || `Espacio ${item.slot}`;
+          img.className = isDiscarded ? 'w-full h-full object-cover grayscale' : 'w-full h-full object-cover';
+          imgWrap.appendChild(img);
+        } else {
+          imgWrap.textContent = `#${item.slot}`;
+        }
+
+        const label = document.createElement('span');
+        label.className = [
+          'w-full px-1 pb-0.5 text-[11px] sm:text-xs font-extrabold truncate text-center',
+          isDiscarded ? 'line-through' : ''
+        ].join(' ');
+        label.textContent = item.name || `Espacio ${item.slot}`;
+
+        btn.appendChild(imgWrap);
+        btn.appendChild(label);
+
+        btn.addEventListener('click', () => {
+          if (appState.discardedSlots.has(item.slot)) {
+            appState.discardedSlots.delete(item.slot);
+          } else {
+            appState.discardedSlots.add(item.slot);
+          }
+          renderPlay();
+        });
+
+        grid.appendChild(btn);
+      });
+
+      const activeCount = SLOT_COUNT - appState.discardedSlots.size;
+      document.getElementById('remaining-counter').textContent = `${activeCount} activos`;
+    }
+
+    function escapeHtml(text) {
+      return String(text).replace(/[&<>"']/g, (ch) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[ch]));
+    }
+
+    function bindEvents() {
+      document.getElementById('btn-go-home').addEventListener('click', () => setView('home'));
+      document.getElementById('btn-open-creator').addEventListener('click', () => openCreator(null));
+      document.getElementById('btn-empty-create').addEventListener('click', () => openCreator(null));
+
+      document.getElementById('btn-config-toggle').addEventListener('click', () => {
+        const panel = document.getElementById('script-config-panel');
+        const hidden = panel.classList.contains('hidden');
+        panel.classList.toggle('hidden', !hidden);
+        panel.classList.toggle('flex', hidden);
+        document.getElementById('script-url-input').value = getScriptUrl();
+      });
+
+      document.getElementById('btn-save-script-url').addEventListener('click', () => {
+        const val = document.getElementById('script-url-input').value.trim();
+        try {
+          window.localStorage.setItem(STORAGE_SCRIPT_URL_KEY, val);
+        } catch (err) {
+          // Ignora errores de almacenamiento
+        }
+        updateScriptStatusBadge();
+        showToast(val ? 'URL de Google Apps Script guardada.' : 'URL eliminada; modo local activo.', 'success');
+      });
+
+      document.getElementById('btn-sync-drive').addEventListener('click', () => {
+        fetchBoardsFromDrive();
+      });
+
+      document.getElementById('board-title-input').addEventListener('input', (e) => {
+        appState.draftTitle = e.target.value;
+      });
+
+      document.getElementById('btn-reset-creator').addEventListener('click', () => {
+        appState.draftSlots = createEmptySlots();
+        renderCreator();
+      });
+
+      document.getElementById('btn-download-json').addEventListener('click', () => {
+        const payload = buildCurrentBoardPayload();
+        if (!payload) return;
+        upsertLocalBoard(payload);
+        downloadBoardJson(payload);
+        showToast(`Descargado ${payload.fileName}.`, 'success');
+      });
+
+      document.getElementById('btn-save-json').addEventListener('click', () => {
+        saveBoardToDrive();
+      });
+
+      document.getElementById('btn-random-secret').addEventListener('click', () => {
+        if (!appState.activeBoard) return;
+        const candidates = appState.activeBoard.items.filter((it) => it.name.trim() || it.image.trim());
+        const pool = candidates.length ? candidates : appState.activeBoard.items;
+        appState.secretSlot = pool[Math.floor(Math.random() * pool.length)].slot;
+        renderPlay();
+      });
+
+      document.getElementById('btn-toggle-secret').addEventListener('click', () => {
+        appState.secretHidden = !appState.secretHidden;
+        renderPlay();
+      });
+
+      document.getElementById('btn-toggle-discarded').addEventListener('click', () => {
+        appState.hideDiscarded = !appState.hideDiscarded;
+        renderPlay();
+      });
+
+      document.getElementById('btn-shuffle-board').addEventListener('click', () => {
+        for (let i = appState.playOrder.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [appState.playOrder[i], appState.playOrder[j]] = [appState.playOrder[j], appState.playOrder[i]];
+        }
+        renderPlay();
+      });
+
+      document.getElementById('btn-edit-current').addEventListener('click', () => {
+        if (appState.activeBoard) openCreator(appState.activeBoard);
+      });
+
+      document.getElementById('btn-reset-round').addEventListener('click', () => {
+        appState.discardedSlots = new Set();
+        renderPlay();
+      });
+    }
+
+    updateScriptStatusBadge();
+    bindEvents();
+    setView('home');
+    fetchBoardsFromDrive();
+  </script>
+</body>
+</html>

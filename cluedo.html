@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hoja de Notas - Cluedo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,500;0,600;0,700;0,800;1,600;1,700&display=swap" rel="stylesheet" />
+</head>
+<body class="min-h-screen bg-slate-900 text-slate-900 font-['Inter',sans-serif] flex flex-col items-center justify-start px-2 py-4 sm:px-4 sm:py-6 selection:bg-sky-200">
+  <!-- Contenedor principal adaptable -->
+  <div class="w-full max-w-2xl flex flex-col gap-3">
+    <!-- Barra de herramientas superior -->
+    <header class="w-full bg-slate-800/95 border border-slate-700 text-slate-100 rounded-2xl p-3 sm:p-4 shadow-xl flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-[#2a73a8] text-white font-extrabold text-sm shadow-inner">C</span>
+          <div>
+            <h1 class="text-sm sm:text-base font-bold tracking-tight leading-tight">Hoja de Notas de Cluedo</h1>
+            <p class="text-[11px] text-slate-400">Elige color y estilo, luego pulsa en las casillas</p>
+          </div>
+        </div>
+
+        <!-- Botón de limpiar con confirmación integrada en línea -->
+        <div class="flex items-center gap-1.5" id="clear-controls">
+          <button
+            type="button"
+            id="btn-clear-init"
+            class="px-3 py-2 rounded-xl text-xs font-semibold bg-rose-600/90 hover:bg-rose-500 active:scale-95 text-white transition shadow cursor-pointer"
+          >
+            Limpiar tablero
+          </button>
+          <div id="clear-confirm-group" class="hidden items-center gap-1.5 bg-slate-900/90 border border-rose-500/50 rounded-xl p-1">
+            <span class="text-[11px] font-medium text-rose-200 px-1.5">¿Seguro?</span>
+            <button
+              type="button"
+              id="btn-clear-yes"
+              class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white transition cursor-pointer"
+            >
+              Sí
+            </button>
+            <button
+              type="button"
+              id="btn-clear-no"
+              class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-slate-100 transition cursor-pointer"
+            >
+              No
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Fila de colores y borrador -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-700/80">
+        <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Selector de color" id="color-palette"></div>
+
+        <!-- Selector de estilo de marca -->
+        <div class="inline-flex flex-wrap items-center gap-1 bg-slate-900/80 p-1 rounded-xl border border-slate-700" role="group" aria-label="Estilo de marca" id="style-selector">
+          <button
+            type="button"
+            data-style="x"
+            class="style-btn px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition cursor-pointer"
+          >
+            Tachar (X)
+          </button>
+          <button
+            type="button"
+            data-style="fill"
+            class="style-btn px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition cursor-pointer"
+          >
+            Rellenar color
+          </button>
+          <button
+            type="button"
+            data-style="both"
+            class="style-btn px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition cursor-pointer"
+          >
+            Ambos
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Hoja clásica de Cluedo con fondo azul y casillas crema/blanco -->
+    <main class="w-full rounded-2xl bg-gradient-to-b from-[#3b84b8] via-[#2b73a6] to-[#1e5782] p-3 sm:p-5 shadow-2xl border border-sky-300/25">
+      <!-- Cuadrícula de 1 columna para etiquetas + 7 columnas para jugadores -->
+      <div id="clue-sheet" class="w-full grid grid-cols-[minmax(112px,30%)_repeat(7,minmax(0,1fr))] gap-[3px] sm:gap-[4px] items-stretch">
+        <!-- El contenido se genera dinámicamente desde JavaScript -->
+      </div>
+
+      <!-- Pie informativo discreto -->
+      <footer class="mt-3 pt-2 flex flex-wrap items-center justify-between gap-2 text-[10px] sm:text-[11px] text-sky-100/85 font-medium">
+        <span>Pulsa un nombre para alternar: normal / descartada / destacada</span>
+        <span id="save-status" class="rounded-lg bg-slate-900/25 px-2 py-0.5 text-sky-50">Guardado automático</span>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    /**
+     * Definición de la estructura exacta de la hoja de notas de Cluedo.
+     */
+    const SECTIONS = [
+      {
+        id: 'quien',
+        title: '¿QUIÉN?',
+        items: ['Prado', 'Rubio', 'Orquidea', 'Celeste', 'Mora', 'Amapola']
+      },
+      {
+        id: 'arma',
+        title: '¿QUÉ ARMA?',
+        items: ['Candelabro', 'Puñal', 'Tubería de plomo', 'Pistola', 'Cuerda', 'Herramienta']
+      },
+      {
+        id: 'donde',
+        title: '¿DÓNDE?',
+        items: [
+          'Sala de baile',
+          'Sala de billar',
+          'Invernadero',
+          'Comedor',
+          'Vestíbulo',
+          'Cocina',
+          'Biblioteca',
+          'Salón',
+          'Estudio'
+        ]
+      }
+    ];
+
+    /**
+     * Paleta de colores disponible para tachar/rellenar casillas y herramienta borrador.
+     */
+    const TOOLS = [
+      {
+        id: 'red',
+        label: 'Rojo',
+        swatch: '#dc2626',
+        stroke: '#dc2626',
+        fillSolid: '#ef4444',
+        fillSoft: '#fee2e2'
+      },
+      {
+        id: 'green',
+        label: 'Verde',
+        swatch: '#16a34a',
+        stroke: '#15803d',
+        fillSolid: '#22c55e',
+        fillSoft: '#dcfce7'
+      },
+      {
+        id: 'blue',
+        label: 'Azul',
+        swatch: '#2563eb',
+        stroke: '#1d4ed8',
+        fillSolid: '#3b82f6',
+        fillSoft: '#dbeafe'
+      },
+      {
+        id: 'amber',
+        label: 'Ámbar',
+        swatch: '#d97706',
+        stroke: '#b45309',
+        fillSolid: '#f59e0b',
+        fillSoft: '#fef3c7'
+      },
+      {
+        id: 'purple',
+        label: 'Morado',
+        swatch: '#9333ea',
+        stroke: '#7e22ce',
+        fillSolid: '#a855f7',
+        fillSoft: '#f3e8ff'
+      },
+      {
+        id: 'black',
+        label: 'Negro',
+        swatch: '#111827',
+        stroke: '#111827',
+        fillSolid: '#1f2937',
+        fillSoft: '#e5e7eb'
+      },
+      {
+        id: 'eraser',
+        label: 'Borrador',
+        swatch: '#f8fafc',
+        stroke: '#475569',
+        fillSolid: '#f7f6f0',
+        fillSoft: '#f7f6f0'
+      }
+    ];
+
+    const COLUMN_COUNT = 7;
+    const STORAGE_KEY = 'cluedo_hoja_notas_v1';
+
+    /**
+     * Crea el estado inicial vacío de la partida.
+     * @returns {Object} Estado por defecto
+     */
+    function createDefaultState() {
+      return {
+        players: Array(COLUMN_COUNT).fill(''),
+        cells: {},
+        rows: {},
+        selectedColor: 'red',
+        selectedStyle: 'both'
+      };
+    }
+
+    /**
+     * Carga el estado desde localStorage con manejo seguro de errores.
+     * @returns {Object} Estado recuperado o estado por defecto
+     */
+    function loadState() {
+      try {
+        const raw = window.localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createDefaultState();
+        const parsed = JSON.parse(raw);
+        const fallback = createDefaultState();
+        return {
+          players:
+            Array.isArray(parsed.players) && parsed.players.length === COLUMN_COUNT
+              ? parsed.players.map((v) => (typeof v === 'string' ? v : ''))
+              : fallback.players,
+          cells: parsed.cells && typeof parsed.cells === 'object' ? parsed.cells : {},
+          rows: parsed.rows && typeof parsed.rows === 'object' ? parsed.rows : {},
+          selectedColor: TOOLS.some((t) => t.id === parsed.selectedColor)
+            ? parsed.selectedColor
+            : fallback.selectedColor,
+          selectedStyle: ['x', 'fill', 'both'].includes(parsed.selectedStyle)
+            ? parsed.selectedStyle
+            : fallback.selectedStyle
+        };
+      } catch (err) {
+        return createDefaultState();
+      }
+    }
+
+    let state = loadState();
+    let statusTimer = null;
+
+    /**
+     * Guarda el estado actual en localStorage y actualiza el indicador visual.
+     */
+    function saveState() {
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        const badge = document.getElementById('save-status');
+        if (badge) {
+          badge.textContent = 'Guardado ✓';
+          window.clearTimeout(statusTimer);
+          statusTimer = window.setTimeout(() => {
+            badge.textContent = 'Guardado automático';
+          }, 1200);
+        }
+      } catch (err) {
+        // Ignora errores si el almacenamiento está restringido en el navegador
+      }
+    }
+
+    /**
+     * Obtiene la definición de una herramienta de color por su identificador.
+     * @param {string} id Identificador de la herramienta
+     * @returns {Object} Definición del color
+     */
+    function getToolById(id) {
+      return TOOLS.find((t) => t.id === id) || TOOLS[0];
+    }
+
+    /**
+     * Construye el SVG de una X limpia y centrada para tachar casillas.
+     * @param {string} strokeColor Color hexadecimal del trazo
+     * @returns {string} HTML del icono SVG
+     */
+    function buildCrossSvg(strokeColor) {
+      return `
+        <svg viewBox="0 0 24 24" class="w-4 h-4 sm:w-5 sm:h-5 pointer-events-none" fill="none" stroke="${strokeColor}" stroke-width="3.2" stroke-linecap="round">
+          <line x1="5" y1="5" x2="19" y2="19"></line>
+          <line x1="19" y1="5" x2="5" y2="19"></line>
+        </svg>
+      `;
+    }
+
+    /**
+     * Renderiza la paleta de colores y el borrador en la barra superior.
+     */
+    function renderToolbar() {
+      const paletteEl = document.getElementById('color-palette');
+      paletteEl.innerHTML = '';
+
+      TOOLS.forEach((tool) => {
+        const isActive = state.selectedColor === tool.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.title = tool.label;
+        btn.setAttribute('aria-label', tool.label);
+        btn.setAttribute('aria-pressed', String(isActive));
+
+        if (tool.id === 'eraser') {
+          btn.className = [
+            'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer',
+            isActive
+              ? 'bg-slate-100 text-slate-900 border-white ring-2 ring-sky-400 scale-[1.02]'
+              : 'bg-slate-700/80 text-slate-100 border-slate-600 hover:bg-slate-700'
+          ].join(' ');
+          btn.innerHTML = `
+            <svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 20H7L3 16c-.6-.6-.6-1.5 0-2.1l10-10c.6-.6 1.5-.6 2.1 0l6 6c.6.6.6 1.5 0 2.1L13 20"></path>
+            </svg>
+            <span>Borrador</span>
+          `;
+        } else {
+          btn.className = [
+            'w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center border-2 transition cursor-pointer',
+            isActive
+              ? 'border-white ring-2 ring-sky-400 scale-105 shadow-md'
+              : 'border-slate-900/40 hover:scale-105 opacity-90 hover:opacity-100'
+          ].join(' ');
+          btn.style.backgroundColor = tool.swatch;
+          btn.innerHTML = isActive
+            ? '<span class="w-2.5 h-2.5 rounded-full bg-white shadow"></span>'
+            : '';
+        }
+
+        btn.addEventListener('click', () => {
+          state.selectedColor = tool.id;
+          saveState();
+          renderToolbar();
+        });
+
+        paletteEl.appendChild(btn);
+      });
+
+      // Actualizar botones de estilo de marca
+      document.querySelectorAll('.style-btn').forEach((btn) => {
+        const active = btn.dataset.style === state.selectedStyle;
+        btn.setAttribute('aria-pressed', String(active));
+        btn.className = [
+          'style-btn px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition cursor-pointer',
+          active
+            ? 'bg-[#2a73a8] text-white shadow'
+            : 'text-slate-300 hover:text-white hover:bg-slate-800'
+        ].join(' ');
+      });
+    }
+
+    /**
+     * Aplica el aspecto visual correspondiente a una casilla según su marca guardada.
+     * @param {HTMLButtonElement} cellBtn Botón de la casilla
+     * @param {Object|undefined} mark Marca { color, style }
+     */
+    function applyCellVisual(cellBtn, mark) {
+      cellBtn.style.backgroundColor = '#f7f6f0';
+      cellBtn.innerHTML = '';
+      cellBtn.setAttribute('aria-pressed', String(Boolean(mark)));
+
+      if (!mark) return;
+      const tool = getToolById(mark.color);
+
+      if (mark.style === 'x') {
+        cellBtn.style.backgroundColor = '#f7f6f0';
+        cellBtn.innerHTML = buildCrossSvg(tool.stroke);
+      } else if (mark.style === 'fill') {
+        cellBtn.style.backgroundColor = tool.fillSolid;
+      } else {
+        cellBtn.style.backgroundColor = tool.fillSoft;
+        cellBtn.innerHTML = buildCrossSvg(tool.stroke);
+      }
+    }
+
+    /**
+     * Aplica el estado visual de la etiqueta de una fila (normal / discarded / confirmed).
+     * @param {HTMLButtonElement} labelBtn Botón con el nombre del elemento
+     * @param {string} rowState Estado actual de la fila
+     */
+    function applyRowLabelVisual(labelBtn, rowState) {
+      const base =
+        'w-full h-full min-h-[30px] sm:min-h-[33px] px-2 sm:px-2.5 text-left text-[11px] sm:text-[13px] italic font-bold rounded-[3px] flex items-center justify-between gap-1 transition cursor-pointer select-none leading-tight';
+
+      if (rowState === 'discarded') {
+        labelBtn.className = `${base} bg-[#d8d7d0] text-[#5e7182] line-through opacity-75`;
+        labelBtn.title = 'Descartada (pulsa para destacar)';
+      } else if (rowState === 'confirmed') {
+        labelBtn.className = `${base} bg-amber-100 text-amber-950 ring-2 ring-inset ring-amber-500 shadow-inner`;
+        labelBtn.title = 'Sospecha destacada (pulsa para volver a normal)';
+      } else {
+        labelBtn.className = `${base} bg-[#f7f6f0] text-[#286899] hover:bg-white`;
+        labelBtn.title = 'Pulsa para marcar como descartada';
+      }
+    }
+
+    /**
+     * Construye toda la hoja de notas de Cluedo en el DOM.
+     */
+    function renderSheet() {
+      const sheet = document.getElementById('clue-sheet');
+      sheet.innerHTML = '';
+
+      // Cabecera: etiqueta JUGADORES + 7 inputs cortos editables
+      const playersLabel = document.createElement('div');
+      playersLabel.className =
+        'flex items-center px-1 sm:px-2 py-1 text-[12px] sm:text-[15px] font-extrabold tracking-wide text-[#f7f6f0] drop-shadow-sm';
+      playersLabel.textContent = 'JUGADORES';
+      sheet.appendChild(playersLabel);
+
+      for (let col = 0; col < COLUMN_COUNT; col++) {
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.maxLength = 6;
+        input.value = state.players[col] || '';
+        input.placeholder = col === 0 ? 'TÚ' : `J${col}`;
+        input.setAttribute(
+          'aria-label',
+          col === 0 ? 'Tu nombre o iniciales' : `Nombre o iniciales del jugador ${col}`
+        );
+        input.className = [
+          'w-full min-w-0 h-8 sm:h-9 px-0.5 text-center text-[10px] sm:text-xs font-extrabold uppercase rounded-[3px] outline-none transition shadow-inner',
+          col === 0
+            ? 'bg-[#fffdf5] text-[#1d547d] ring-1 ring-inset ring-amber-400/80 placeholder:text-amber-700/60 focus:ring-2 focus:ring-amber-400'
+            : 'bg-[#f7f6f0] text-[#1e4e73] placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-sky-300'
+        ].join(' ');
+
+        input.addEventListener('input', (event) => {
+          state.players[col] = event.target.value;
+          saveState();
+        });
+
+        sheet.appendChild(input);
+      }
+
+      // Renderizado de las 3 secciones: ¿QUIÉN?, ¿QUÉ ARMA?, ¿DÓNDE?
+      SECTIONS.forEach((section) => {
+        // Título de sección en la primera columna
+        const sectionHeader = document.createElement('div');
+        sectionHeader.className =
+          'mt-1.5 min-h-[30px] sm:min-h-[33px] px-2 sm:px-2.5 rounded-[3px] bg-[#f7f6f0] text-[#286899] font-extrabold text-[12px] sm:text-[15px] tracking-tight flex items-center shadow-sm';
+        sectionHeader.textContent = section.title;
+        sheet.appendChild(sectionHeader);
+
+        // Espaciador transparente sobre las 7 columnas en la fila del título de sección
+        const spacer = document.createElement('div');
+        spacer.className = 'col-span-7 mt-1.5';
+        sheet.appendChild(spacer);
+
+        // Filas de cada sección
+        section.items.forEach((itemName, rowIndex) => {
+          const rowKey = `${section.id}_${rowIndex}`;
+
+          // Botón del nombre de la fila (normal -> discarded -> confirmed)
+          const labelBtn = document.createElement('button');
+          labelBtn.type = 'button';
+          labelBtn.textContent = itemName;
+          applyRowLabelVisual(labelBtn, state.rows[rowKey] || 'normal');
+
+          labelBtn.addEventListener('click', () => {
+            const current = state.rows[rowKey] || 'normal';
+            const next =
+              current === 'normal'
+                ? 'discarded'
+                : current === 'discarded'
+                  ? 'confirmed'
+                  : 'normal';
+
+            if (next === 'normal') {
+              delete state.rows[rowKey];
+            } else {
+              state.rows[rowKey] = next;
+            }
+            applyRowLabelVisual(labelBtn, next);
+            saveState();
+          });
+
+          sheet.appendChild(labelBtn);
+
+          // 7 casillas interactivas alineadas bajo los 7 jugadores
+          for (let col = 0; col < COLUMN_COUNT; col++) {
+            const cellKey = `${rowKey}_c${col}`;
+            const cellBtn = document.createElement('button');
+            cellBtn.type = 'button';
+            cellBtn.setAttribute(
+              'aria-label',
+              `${itemName}, columna ${col === 0 ? 'propia' : col}`
+            );
+            cellBtn.className =
+              'w-full min-w-0 min-h-[30px] sm:min-h-[33px] rounded-[3px] flex items-center justify-center transition active:scale-95 hover:brightness-95 focus:outline-none focus:ring-2 focus:ring-sky-300 cursor-pointer';
+
+            applyCellVisual(cellBtn, state.cells[cellKey]);
+
+            cellBtn.addEventListener('click', () => {
+              if (state.selectedColor === 'eraser') {
+                delete state.cells[cellKey];
+              } else {
+                const existing = state.cells[cellKey];
+                const isSameMark =
+                  existing &&
+                  existing.color === state.selectedColor &&
+                  existing.style === state.selectedStyle;
+
+                if (isSameMark) {
+                  delete state.cells[cellKey];
+                } else {
+                  state.cells[cellKey] = {
+                    color: state.selectedColor,
+                    style: state.selectedStyle
+                  };
+                }
+              }
+
+              applyCellVisual(cellBtn, state.cells[cellKey]);
+              saveState();
+            });
+
+            sheet.appendChild(cellBtn);
+          }
+        });
+      });
+    }
+
+    /**
+     * Inicializa los eventos de los controles de estilo y limpieza del tablero.
+     */
+    function bindControls() {
+      document.querySelectorAll('.style-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.selectedStyle = btn.dataset.style;
+          saveState();
+          renderToolbar();
+        });
+      });
+
+      const clearInit = document.getElementById('btn-clear-init');
+      const clearGroup = document.getElementById('clear-confirm-group');
+      const clearYes = document.getElementById('btn-clear-yes');
+      const clearNo = document.getElementById('btn-clear-no');
+
+      clearInit.addEventListener('click', () => {
+        clearInit.classList.add('hidden');
+        clearGroup.classList.remove('hidden');
+        clearGroup.classList.add('inline-flex');
+      });
+
+      clearNo.addEventListener('click', () => {
+        clearGroup.classList.add('hidden');
+        clearGroup.classList.remove('inline-flex');
+        clearInit.classList.remove('hidden');
+      });
+
+      clearYes.addEventListener('click', () => {
+        state = {
+          ...createDefaultState(),
+          selectedColor: state.selectedColor,
+          selectedStyle: state.selectedStyle
+        };
+        saveState();
+        renderSheet();
+        clearGroup.classList.add('hidden');
+        clearGroup.classList.remove('inline-flex');
+        clearInit.classList.remove('hidden');
+      });
+    }
+
+    renderToolbar();
+    renderSheet();
+    bindControls();
+  </script>
+</body>
+</html>
