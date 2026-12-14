@@ -1,0 +1,1030 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tutti Frutti · Stop — Hoja de Juego</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,500;0,600;0,700;0,800;0,900;1,700;1,800&display=swap" rel="stylesheet" />
+</head>
+<body class="min-h-screen bg-slate-900 text-slate-900 font-['Inter',sans-serif] flex flex-col items-center justify-start px-2 py-3 sm:px-4 sm:py-6 selection:bg-sky-200">
+  <!-- Contenedor principal mobile-first -->
+  <div class="w-full max-w-2xl flex flex-col gap-3">
+    <!-- Barra superior de estado y acciones de partida -->
+    <header class="w-full bg-slate-800/95 border border-slate-700 text-slate-100 rounded-2xl p-3 sm:p-4 shadow-xl flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <span class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#2e6f95] border border-sky-300/40 text-[#f7f4eb] font-black text-sm shadow-inner">TF</span>
+        <div>
+          <h1 class="text-sm sm:text-base font-extrabold tracking-tight leading-tight">TUTTI FRUTTI · STOP</h1>
+          <p class="text-[11px] text-slate-300" id="header-summary">Ronda 1 · Acumulado: 0 pts</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          id="btn-toggle-categories"
+          class="px-3 py-2 rounded-xl text-xs font-bold bg-[#2e6f95] hover:bg-[#3782ad] text-[#f7f4eb] border border-sky-300/30 transition cursor-pointer"
+        >
+          Categorías
+        </button>
+
+        <!-- Reinicio de partida con confirmación inline (sin alert/confirm) -->
+        <button
+          type="button"
+          id="btn-reset-init"
+          class="px-3 py-2 rounded-xl text-xs font-bold bg-rose-600/90 hover:bg-rose-500 text-white transition cursor-pointer"
+        >
+          Reiniciar
+        </button>
+        <div id="reset-confirm-group" class="hidden items-center gap-1 bg-slate-900 border border-rose-500/60 rounded-xl p-1">
+          <span class="text-[11px] font-semibold text-rose-200 px-1.5">¿Borrar todo?</span>
+          <button
+            type="button"
+            id="btn-reset-yes"
+            class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-rose-600 hover:bg-rose-500 text-white cursor-pointer"
+          >
+            Sí
+          </button>
+          <button
+            type="button"
+            id="btn-reset-no"
+            class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-slate-100 cursor-pointer"
+          >
+            No
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Hoja principal estilo cartón azul clásico (#2e6f95 / #245b7c) y casillas crema (#f7f4eb) -->
+    <main class="w-full rounded-2xl bg-gradient-to-b from-[#2e6f95] via-[#2a668a] to-[#245b7c] p-3 sm:p-5 shadow-2xl border-2 border-[#1b4560]">
+      <!-- Cabecera de la hoja: título, ronda y selector/sorteo de letra -->
+      <section class="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b-2 border-[#1d4c69]">
+        <div class="flex flex-col gap-0.5">
+          <span class="text-[11px] font-extrabold uppercase tracking-widest text-sky-100/90" id="sheet-round-badge">RONDA 1</span>
+          <h2 class="text-lg sm:text-2xl font-black italic tracking-tight text-[#f7f4eb] drop-shadow-sm leading-none">
+            TUTTI FRUTTI · STOP
+          </h2>
+          <span class="text-[11px] font-semibold text-sky-100/90 mt-0.5" id="sheet-phase-label">
+            Configura las categorías y empieza la ronda
+          </span>
+        </div>
+
+        <!-- Casilla grande de letra de la ronda + botón aleatorio -->
+        <div class="flex items-center gap-2 bg-[#1e4d6a] p-2 rounded-xl border-2 border-[#163a50] shadow-inner">
+          <label for="round-letter-input" class="text-[10px] sm:text-xs font-extrabold uppercase tracking-wider text-[#f7f4eb] pl-1">
+            Letra
+          </label>
+          <input
+            id="round-letter-input"
+            type="text"
+            inputmode="text"
+            maxlength="1"
+            autocomplete="off"
+            placeholder="?"
+            aria-label="Letra de la ronda"
+            class="w-12 h-12 sm:w-14 sm:h-14 rounded-lg bg-[#f7f4eb] border-2 border-[#1b4560] text-[#1d4c69] text-center text-2xl sm:text-3xl font-black uppercase outline-none focus:ring-2 focus:ring-amber-300 disabled:bg-[#dcd8cc] disabled:text-[#486275]"
+          />
+          <div class="flex flex-col gap-1">
+            <button
+              type="button"
+              id="btn-random-letter"
+              title="Sortear letra aleatoria"
+              class="px-2.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 active:scale-95 text-slate-950 font-black text-[11px] uppercase tracking-wide border border-amber-600/40 shadow cursor-pointer"
+            >
+              Sortear
+            </button>
+            <label class="flex items-center gap-1 text-[10px] font-semibold text-sky-100 cursor-pointer select-none">
+              <input type="checkbox" id="chk-include-enie" class="rounded accent-amber-400" />
+              <span>Incluir Ñ</span>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- Mensaje inline de validación (reemplaza alert()) -->
+      <div
+        id="inline-notice"
+        role="status"
+        class="hidden mt-3 rounded-xl bg-amber-100 border-2 border-amber-500 text-amber-950 px-3 py-2 text-xs font-bold"
+      ></div>
+
+      <!-- 1. PANEL DE SELECCIÓN Y PERSONALIZACIÓN DE CATEGORÍAS -->
+      <section id="setup-panel" class="mt-3 flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="inline-block bg-[#f7f4eb] text-[#1f5575] border-2 border-[#1b4560] rounded-md px-2.5 py-1 text-xs sm:text-sm font-black italic tracking-tight">
+            ELIGE TUS CATEGORÍAS
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              id="btn-cat-all"
+              class="px-2.5 py-1.5 rounded-lg bg-[#f7f4eb] hover:bg-white text-[#1f5575] border border-[#1b4560] text-[11px] font-extrabold cursor-pointer"
+            >
+              Todas
+            </button>
+            <button
+              type="button"
+              id="btn-cat-basic"
+              class="px-2.5 py-1.5 rounded-lg bg-[#f7f4eb] hover:bg-white text-[#1f5575] border border-[#1b4560] text-[11px] font-extrabold cursor-pointer"
+            >
+              Básicas
+            </button>
+            <button
+              type="button"
+              id="btn-cat-clear"
+              class="px-2.5 py-1.5 rounded-lg bg-[#1d4c69] hover:bg-[#173d54] text-[#f7f4eb] border border-sky-200/30 text-[11px] font-bold cursor-pointer"
+            >
+              Limpiar selección
+            </button>
+          </div>
+        </div>
+
+        <!-- Fichas seleccionables de categorías -->
+        <div id="category-chips" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+
+        <!-- Formulario para añadir nuevas categorías personalizadas -->
+        <form id="add-category-form" class="flex flex-col sm:flex-row gap-2 pt-1">
+          <input
+            type="text"
+            id="new-category-input"
+            maxlength="28"
+            autocomplete="off"
+            autocapitalize="words"
+            placeholder="Nueva categoría (ej. Videojuego, País...)"
+            class="flex-1 min-w-0 h-11 px-3 rounded-lg bg-[#f7f4eb] border-2 border-[#1b4560] text-[#1a435c] placeholder:text-slate-500 text-sm font-bold outline-none focus:ring-2 focus:ring-amber-300"
+          />
+          <button
+            type="submit"
+            class="h-11 px-4 rounded-lg bg-amber-400 hover:bg-amber-300 active:scale-95 text-slate-950 font-black text-xs sm:text-sm uppercase tracking-wide border-2 border-[#1b4560] shadow cursor-pointer shrink-0"
+          >
+            + Añadir categoría
+          </button>
+        </form>
+
+        <!-- Botón para iniciar o volver a la ronda -->
+        <div class="pt-1 flex flex-wrap items-center justify-between gap-2">
+          <span id="selected-count-label" class="text-xs font-bold text-sky-100">
+            10 categorías seleccionadas
+          </span>
+          <button
+            type="button"
+            id="btn-start-round"
+            class="w-full sm:w-auto px-5 py-3 rounded-xl bg-[#f7f4eb] hover:bg-white active:scale-[0.99] text-[#1b4560] border-2 border-[#163a50] font-black text-sm uppercase tracking-wider shadow-lg cursor-pointer"
+          >
+            Empezar ronda
+          </button>
+        </div>
+      </section>
+
+      <!-- 2. FASE DE JUEGO (ESCRITURA CON TECLADO MÓVIL) Y 3. FASE DE PUNTUACIÓN -->
+      <section id="board-panel" class="hidden mt-3 flex-col gap-2.5">
+        <!-- Filas de categorías -->
+        <div id="board-rows" class="flex flex-col gap-2"></div>
+
+        <!-- Barra de acción en fase de juego: botón destacado ¡TUTTI FRUTTI! -->
+        <div id="playing-actions" class="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2">
+          <p class="text-[11px] font-semibold text-sky-100/90">
+            Usa la tecla <strong>Siguiente</strong> del teclado para bajar rápido de fila.
+          </p>
+          <button
+            type="button"
+            id="btn-tuttifrutti"
+            class="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-rose-600 hover:bg-rose-500 active:scale-[0.98] text-white font-black text-base uppercase tracking-wider border-2 border-[#163a50] shadow-xl cursor-pointer"
+          >
+            ¡TUTTI FRUTTI!
+          </button>
+        </div>
+
+        <!-- Resumen en vivo y cierre en fase de puntuación -->
+        <div id="scoring-actions" class="hidden pt-2 mt-1 border-t-2 border-[#1d4c69] flex-col gap-3">
+          <div class="rounded-xl bg-[#1d4c69] border-2 border-[#15394f] p-3 flex flex-wrap items-center justify-between gap-2 text-[#f7f4eb]">
+            <div>
+              <div id="round-total-display" class="text-lg sm:text-xl font-black tracking-tight">
+                Total ronda: 0 pts
+              </div>
+              <div id="pending-score-display" class="text-xs font-semibold text-amber-200">
+                Todas las casillas puntuadas
+              </div>
+            </div>
+            <div class="text-right text-[11px] text-sky-100/90 font-semibold leading-snug">
+              <div>Vacía = 0 automático</div>
+              <div>5 = repetida · 10 = única</div>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2">
+            <button
+              type="button"
+              id="btn-save-next-round"
+              class="w-full sm:w-auto px-5 py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.99] text-slate-950 font-black text-sm uppercase tracking-wider border-2 border-[#15394f] shadow-lg cursor-pointer"
+            >
+              Guardar ronda y siguiente
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pie de hoja con estado de guardado automático -->
+      <footer class="mt-3 pt-2 border-t border-[#1d4c69]/80 flex flex-wrap items-center justify-between gap-2 text-[10px] sm:text-[11px] font-semibold text-sky-100/85">
+        <span>Hoja clásica Tutti Frutti · Stop</span>
+        <span id="save-badge" class="rounded-md bg-[#1d4c69] px-2 py-0.5 text-[#f7f4eb]">Guardado automático</span>
+      </footer>
+    </main>
+
+    <!-- Historial acumulado de rondas de la partida -->
+    <section id="history-panel" class="w-full bg-slate-800/95 border border-slate-700 text-slate-100 rounded-2xl p-3 sm:p-4 shadow-xl">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-700">
+        <h3 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-sky-200">
+          Marcador acumulado de la partida
+        </h3>
+        <span id="cumulative-total-badge" class="px-2.5 py-1 rounded-lg bg-[#2e6f95] text-[#f7f4eb] text-xs font-black">
+          Total partida: 0 pts
+        </span>
+      </div>
+      <div id="history-list" class="mt-2.5 flex flex-col gap-2 text-xs text-slate-300">
+        <p class="text-slate-400 italic">Aún no has guardado ninguna ronda.</p>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    /**
+     * Lista oficial de 15 categorías predefinidas (las 10 primeras vienen activas por defecto).
+     */
+    const DEFAULT_CATEGORIES = [
+      'Objetos',
+      'Animales',
+      'Marcas',
+      'Colores',
+      'Nombre',
+      'Película',
+      'Serie',
+      'Comida',
+      'Famoso',
+      'Apellido',
+      'Ciudad / País',
+      'Profesión',
+      'Fruta / Verdura',
+      'Canción',
+      'Deporte'
+    ];
+
+    const BASIC_CATEGORIES = DEFAULT_CATEGORIES.slice(0, 10);
+    const STORAGE_KEY = 'tuttifruti_stop_hoja_v1';
+
+    /**
+     * Construye el estado inicial de la aplicación.
+     * @returns {Object} Estado por defecto
+     */
+    function createInitialState() {
+      return {
+        customCategories: [],
+        selectedCategories: [...BASIC_CATEGORIES],
+        roundNumber: 1,
+        letter: '',
+        includeEnie: false,
+        phase: 'setup', // 'setup' | 'playing' | 'scoring'
+        words: {},
+        scores: {}, // categoryName -> 0 | 5 | 10 | null
+        history: []
+      };
+    }
+
+    /**
+     * Recupera el estado persistido en localStorage de forma segura.
+     * @returns {Object} Estado validado
+     */
+    function loadState() {
+      try {
+        const raw = window.localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createInitialState();
+        const parsed = JSON.parse(raw);
+        const base = createInitialState();
+        const custom = Array.isArray(parsed.customCategories)
+          ? parsed.customCategories.filter((c) => typeof c === 'string' && c.trim().length > 0)
+          : [];
+        const allValid = new Set([...DEFAULT_CATEGORIES, ...custom]);
+        const selected = Array.isArray(parsed.selectedCategories)
+          ? parsed.selectedCategories.filter((c) => allValid.has(c))
+          : [...BASIC_CATEGORIES];
+
+        return {
+          customCategories: custom,
+          selectedCategories: selected.length > 0 ? selected : [...BASIC_CATEGORIES],
+          roundNumber:
+            typeof parsed.roundNumber === 'number' && parsed.roundNumber >= 1
+              ? Math.floor(parsed.roundNumber)
+              : 1,
+          letter: typeof parsed.letter === 'string' ? parsed.letter.slice(0, 1).toUpperCase() : '',
+          includeEnie: Boolean(parsed.includeEnie),
+          phase: ['setup', 'playing', 'scoring'].includes(parsed.phase) ? parsed.phase : 'setup',
+          words: parsed.words && typeof parsed.words === 'object' ? parsed.words : {},
+          scores: parsed.scores && typeof parsed.scores === 'object' ? parsed.scores : {},
+          history: Array.isArray(parsed.history) ? parsed.history : []
+        };
+      } catch (err) {
+        return createInitialState();
+      }
+    }
+
+    let state = loadState();
+    let saveBadgeTimer = null;
+    let noticeTimer = null;
+
+    /**
+     * Guarda el estado en localStorage y actualiza el indicador visual.
+     */
+    function saveState() {
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        const badge = document.getElementById('save-badge');
+        if (badge) {
+          badge.textContent = 'Guardado ✓';
+          window.clearTimeout(saveBadgeTimer);
+          saveBadgeTimer = window.setTimeout(() => {
+            badge.textContent = 'Guardado automático';
+          }, 1200);
+        }
+      } catch (err) {
+        // Silencioso si el navegador bloquea el almacenamiento
+      }
+    }
+
+    /**
+     * Muestra un aviso inline dentro de la hoja (sin usar alert).
+     * @param {string} message Texto del aviso
+     */
+    function showNotice(message) {
+      const box = document.getElementById('inline-notice');
+      if (!box) return;
+      box.textContent = message;
+      box.classList.remove('hidden');
+      window.clearTimeout(noticeTimer);
+      noticeTimer = window.setTimeout(() => {
+        box.classList.add('hidden');
+      }, 3200);
+    }
+
+    /**
+     * Devuelve el catálogo completo de categorías (predefinidas + personalizadas).
+     * @returns {string[]} Lista ordenada de categorías
+     */
+    function getAllCategories() {
+      return [...DEFAULT_CATEGORIES, ...state.customCategories];
+    }
+
+    /**
+     * Calcula la suma acumulada de todas las rondas guardadas.
+     * @returns {number} Puntuación total de la partida
+     */
+    function getCumulativeScore() {
+      return state.history.reduce((sum, round) => sum + (Number(round.total) || 0), 0);
+    }
+
+    /**
+     * Calcula el total actual de la ronda y cuántas casillas rellenas faltan por puntuar.
+     * @returns {{ total: number, pending: number }} Resumen de la ronda
+     */
+    function getCurrentRoundMetrics() {
+      let total = 0;
+      let pending = 0;
+
+      state.selectedCategories.forEach((category) => {
+        const text = (state.words[category] || '').trim();
+        if (!text) {
+          total += 0;
+          return;
+        }
+        const score = state.scores[category];
+        if (score === 0 || score === 5 || score === 10) {
+          total += score;
+        } else {
+          pending += 1;
+        }
+      });
+
+      return { total, pending };
+    }
+
+    /**
+     * Sortea una letra aleatoria A-Z (excluyendo W y opcionalmente incluyendo Ñ).
+     */
+    function pickRandomLetter() {
+      const baseAlphabet = 'ABCDEFGHIJKLMNOPQRSTUVXYZ'.split('');
+      if (state.includeEnie) {
+        baseAlphabet.splice(14, 0, 'Ñ');
+      }
+      const chosen = baseAlphabet[Math.floor(Math.random() * baseAlphabet.length)];
+      state.letter = chosen;
+      const input = document.getElementById('round-letter-input');
+      if (input) input.value = chosen;
+      saveState();
+    }
+
+    /**
+     * Renderiza las fichas de categorías seleccionables y el botón de borrado para personalizadas.
+     */
+    function renderCategoryChips() {
+      const container = document.getElementById('category-chips');
+      container.innerHTML = '';
+      const customSet = new Set(state.customCategories);
+      const selectedSet = new Set(state.selectedCategories);
+
+      getAllCategories().forEach((category) => {
+        const isSelected = selectedSet.has(category);
+        const isCustom = customSet.has(category);
+
+        const wrapper = document.createElement('div');
+        wrapper.className = [
+          'flex items-stretch rounded-lg border-2 overflow-hidden transition',
+          isSelected
+            ? 'bg-[#f7f4eb] border-[#163a50] shadow'
+            : 'bg-[#1e4e6b]/85 border-[#173d54] text-sky-100/80'
+        ].join(' ');
+
+        const toggleBtn = document.createElement('button');
+        toggleBtn.type = 'button';
+        toggleBtn.setAttribute('aria-pressed', String(isSelected));
+        toggleBtn.className = [
+          'flex-1 min-w-0 px-2.5 py-2.5 text-left text-xs sm:text-[13px] font-extrabold italic flex items-center gap-2 cursor-pointer leading-tight',
+          isSelected ? 'text-[#1c4b68]' : 'text-sky-100/85 hover:text-white'
+        ].join(' ');
+
+        toggleBtn.innerHTML = `
+          <span class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
+            isSelected
+              ? 'bg-[#2e6f95] border-[#1c4b68] text-[#f7f4eb]'
+              : 'border-sky-200/50 bg-transparent'
+          } text-[10px] font-black">${isSelected ? '✓' : ''}</span>
+          <span class="truncate">${escapeHtml(category)}</span>
+        `;
+
+        toggleBtn.addEventListener('click', () => {
+          if (selectedSet.has(category)) {
+            if (state.selectedCategories.length <= 1) {
+              showNotice('Debes mantener al menos 1 categoría seleccionada para jugar.');
+              return;
+            }
+            state.selectedCategories = state.selectedCategories.filter((c) => c !== category);
+          } else {
+            state.selectedCategories = [...state.selectedCategories, category];
+          }
+          saveState();
+          renderCategoryChips();
+        });
+
+        wrapper.appendChild(toggleBtn);
+
+        if (isCustom) {
+          const removeBtn = document.createElement('button');
+          removeBtn.type = 'button';
+          removeBtn.title = `Eliminar categoría personalizada ${category}`;
+          removeBtn.setAttribute('aria-label', `Eliminar ${category}`);
+          removeBtn.className = [
+            'px-2.5 text-xs font-black border-l cursor-pointer transition',
+            isSelected
+              ? 'border-[#163a50]/25 text-rose-700 hover:bg-rose-100'
+              : 'border-[#163a50] text-rose-200 hover:bg-rose-600/40'
+          ].join(' ');
+          removeBtn.textContent = '×';
+
+          removeBtn.addEventListener('click', () => {
+            if (state.selectedCategories.length === 1 && state.selectedCategories[0] === category) {
+              showNotice('Selecciona otra categoría antes de eliminar la única activa.');
+              return;
+            }
+            state.customCategories = state.customCategories.filter((c) => c !== category);
+            state.selectedCategories = state.selectedCategories.filter((c) => c !== category);
+            delete state.words[category];
+            delete state.scores[category];
+            saveState();
+            renderCategoryChips();
+          });
+
+          wrapper.appendChild(removeBtn);
+        }
+
+        container.appendChild(wrapper);
+      });
+
+      const countLabel = document.getElementById('selected-count-label');
+      if (countLabel) {
+        const n = state.selectedCategories.length;
+        countLabel.textContent = `${n} ${n === 1 ? 'categoría seleccionada' : 'categorías seleccionadas'}`;
+      }
+    }
+
+    /**
+     * Escapa caracteres HTML especiales en textos introducidos por el usuario.
+     * @param {string} value Texto sin escapar
+     * @returns {string} Texto seguro para insertar en HTML
+     */
+    function escapeHtml(value) {
+      return String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    /**
+     * Renderiza las filas de juego (inputs móviles) o de puntuación (bloqueadas + botones 0/5/10).
+     */
+    function renderBoardRows() {
+      const container = document.getElementById('board-rows');
+      container.innerHTML = '';
+
+      const categories = state.selectedCategories;
+      const isScoring = state.phase === 'scoring';
+
+      categories.forEach((category, idx) => {
+        const row = document.createElement('div');
+        row.className =
+          'grid grid-cols-[minmax(108px,34%)_minmax(0,1fr)] gap-1.5 sm:gap-2 items-stretch';
+
+        // Etiqueta crema de la categoría a la izquierda (estética clásica Cluedo)
+        const label = document.createElement('div');
+        label.className =
+          'rounded-md bg-[#f7f4eb] border-2 border-[#1b4560] text-[#1f5575] px-2.5 py-2 text-xs sm:text-sm font-extrabold italic flex items-center leading-tight shadow-sm';
+        label.textContent = category;
+        row.appendChild(label);
+
+        if (!isScoring) {
+          // Modo escritura con teclado móvil optimizado
+          const input = document.createElement('input');
+          input.type = 'text';
+          input.value = state.words[category] || '';
+          input.setAttribute('autocapitalize', 'words');
+          input.setAttribute('autocomplete', 'off');
+          input.setAttribute('spellcheck', 'false');
+          input.setAttribute(
+            'enterkeyhint',
+            idx === categories.length - 1 ? 'done' : 'next'
+          );
+          input.setAttribute('aria-label', category);
+          input.placeholder = state.letter ? `Con ${state.letter}...` : 'Escribe aquí...';
+          input.className =
+            'w-full min-w-0 min-h-[46px] px-3 rounded-md bg-[#f7f4eb] border-2 border-[#1b4560] text-[#173d54] placeholder:text-slate-400 text-base font-bold outline-none focus:bg-white focus:ring-2 focus:ring-amber-300 shadow-inner';
+
+          input.addEventListener('input', (event) => {
+            state.words[category] = event.target.value;
+            saveState();
+          });
+
+          input.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              const allInputs = container.querySelectorAll('input[type="text"]');
+              const nextInput = allInputs[idx + 1];
+              if (nextInput) {
+                nextInput.focus();
+              } else {
+                input.blur();
+              }
+            }
+          });
+
+          row.appendChild(input);
+        } else {
+          // Modo puntuación: palabra bloqueada + controles 5 / 10 (y 0 secundario)
+          const rawWord = (state.words[category] || '').trim();
+          const isEmpty = rawWord.length === 0;
+          const currentScore = isEmpty ? 0 : state.scores[category];
+
+          const cell = document.createElement('div');
+          cell.className = [
+            'rounded-md border-2 px-2.5 py-2 flex flex-col gap-1.5 justify-between shadow-inner',
+            isEmpty
+              ? 'bg-[#dedad0] border-[#1b4560]/70 text-slate-600'
+              : currentScore === 5 || currentScore === 10 || currentScore === 0
+                ? 'bg-[#f7f4eb] border-[#1b4560] text-[#173d54]'
+                : 'bg-[#fff9e6] border-amber-400 text-[#173d54]'
+          ].join(' ');
+
+          // Campo bloqueado visualmente para garantizar que no se modifique la palabra
+          const wordLine = document.createElement('div');
+          wordLine.className = 'flex items-center justify-between gap-2';
+
+          const lockedWord = document.createElement('input');
+          lockedWord.type = 'text';
+          lockedWord.readOnly = true;
+          lockedWord.disabled = true;
+          lockedWord.value = isEmpty ? '(Vacía)' : rawWord;
+          lockedWord.className = [
+            'w-full min-w-0 bg-transparent border-0 p-0 text-sm sm:text-base font-extrabold truncate cursor-not-allowed',
+            isEmpty ? 'italic text-slate-500' : 'text-[#173d54]'
+          ].join(' ');
+          wordLine.appendChild(lockedWord);
+
+          if (isEmpty) {
+            const autoZeroBadge = document.createElement('span');
+            autoZeroBadge.className =
+              'shrink-0 px-2 py-0.5 rounded bg-slate-600 text-white text-[11px] font-black';
+            autoZeroBadge.textContent = '0 pts';
+            wordLine.appendChild(autoZeroBadge);
+            cell.appendChild(wordLine);
+          } else {
+            const statusTag = document.createElement('span');
+            const hasScore = currentScore === 0 || currentScore === 5 || currentScore === 10;
+            statusTag.className = hasScore
+              ? 'shrink-0 px-2 py-0.5 rounded bg-[#2e6f95] text-[#f7f4eb] text-[11px] font-black'
+              : 'shrink-0 px-2 py-0.5 rounded bg-amber-300 text-amber-950 text-[10px] font-black uppercase';
+            statusTag.textContent = hasScore ? `${currentScore} pts` : 'Falta';
+            wordLine.appendChild(statusTag);
+            cell.appendChild(wordLine);
+
+            // Botones grandes de puntuación: 5 (repetida), 10 (única) y 0 secundario (inválida)
+            const buttonsWrap = document.createElement('div');
+            buttonsWrap.className = 'flex items-center gap-1.5';
+
+            const scoreOptions = [
+              {
+                value: 5,
+                label: '5 · Repetida',
+                activeClass: 'bg-amber-400 text-slate-950 border-amber-700 ring-2 ring-amber-500/50',
+                idleClass: 'bg-white text-slate-800 border-slate-300 hover:bg-amber-50',
+                sizeClass: 'flex-1 py-2 text-xs sm:text-sm font-black'
+              },
+              {
+                value: 10,
+                label: '10 · Única',
+                activeClass: 'bg-emerald-500 text-slate-950 border-emerald-800 ring-2 ring-emerald-500/50',
+                idleClass: 'bg-white text-slate-800 border-slate-300 hover:bg-emerald-50',
+                sizeClass: 'flex-1 py-2 text-xs sm:text-sm font-black'
+              },
+              {
+                value: 0,
+                label: '0',
+                activeClass: 'bg-rose-600 text-white border-rose-900',
+                idleClass: 'bg-slate-200/80 text-slate-700 border-slate-300 hover:bg-rose-100',
+                sizeClass: 'px-3 py-2 text-xs font-extrabold'
+              }
+            ];
+
+            scoreOptions.forEach((opt) => {
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.textContent = opt.label;
+              btn.title =
+                opt.value === 0
+                  ? 'Marcar 0 si la palabra no es válida'
+                  : opt.value === 5
+                    ? '5 puntos: repetida en la mesa'
+                    : '10 puntos: única en la mesa';
+              const isSelected = currentScore === opt.value;
+              btn.setAttribute('aria-pressed', String(isSelected));
+              btn.className = [
+                'rounded-md border-2 transition active:scale-95 cursor-pointer',
+                opt.sizeClass,
+                isSelected ? opt.activeClass : opt.idleClass
+              ].join(' ');
+
+              btn.addEventListener('click', () => {
+                state.scores[category] = opt.value;
+                saveState();
+                renderBoardRows();
+                updateScoringSummary();
+              });
+
+              buttonsWrap.appendChild(btn);
+            });
+
+            cell.appendChild(buttonsWrap);
+          }
+
+          row.appendChild(cell);
+        }
+
+        container.appendChild(row);
+      });
+    }
+
+    /**
+     * Actualiza el total en vivo de la ronda y el contador de casillas pendientes.
+     */
+
+    function updateScoringSummary() {
+      const { total, pending } = getCurrentRoundMetrics();
+      const totalEl = document.getElementById('round-total-display');
+      const pendingEl = document.getElementById('pending-score-display');
+
+      if (totalEl) {
+        totalEl.textContent = `Total ronda: ${total} pts`;
+      }
+      if (pendingEl) {
+        if (pending === 0) {
+          pendingEl.textContent = 'Todas las casillas puntuadas';
+          pendingEl.className = 'text-xs font-bold text-emerald-300';
+        } else {
+          pendingEl.textContent =
+            pending === 1
+              ? 'Falta 1 casilla rellena por puntuar (elige 5, 10 o 0)'
+              : `Faltan ${pending} casillas rellenas por puntuar (elige 5, 10 o 0)`;
+          pendingEl.className = 'text-xs font-bold text-amber-200';
+        }
+      }
+    }
+
+    /**
+     * Renderiza el historial de rondas guardadas y el total acumulado de la partida.
+     */
+    function renderHistory() {
+      const list = document.getElementById('history-list');
+      const cumulative = getCumulativeScore();
+
+      const badge = document.getElementById('cumulative-total-badge');
+      if (badge) {
+        badge.textContent = `Total partida: ${cumulative} pts`;
+      }
+
+      const headerSummary = document.getElementById('header-summary');
+      if (headerSummary) {
+        headerSummary.textContent = `Ronda ${state.roundNumber} · Acumulado: ${cumulative} pts`;
+      }
+
+      if (state.history.length === 0) {
+        list.innerHTML = '<p class="text-slate-400 italic">Aún no has guardado ninguna ronda.</p>';
+        return;
+      }
+
+      list.innerHTML = '';
+      state.history
+        .slice()
+        .reverse()
+        .forEach((entry) => {
+          const card = document.createElement('div');
+          card.className =
+            'rounded-xl bg-slate-900/80 border border-slate-700 p-2.5 flex flex-col gap-1.5';
+
+          const detailsText = Array.isArray(entry.items)
+            ? entry.items
+                .map((it) => `${it.category}: ${it.word || '—'} (${it.score})`)
+                .join(' · ')
+            : '';
+
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded bg-[#2e6f95] text-[#f7f4eb] font-black text-[11px]">
+                  Ronda ${entry.roundNumber}
+                </span>
+                <span class="text-xs font-extrabold text-amber-300">
+                  Letra: ${escapeHtml(entry.letter || '—')}
+                </span>
+              </div>
+              <span class="text-xs sm:text-sm font-black text-emerald-300">
+                +${entry.total} pts
+              </span>
+            </div>
+            <p class="text-[11px] text-slate-300 leading-relaxed">${escapeHtml(detailsText)}</p>
+          `;
+
+          list.appendChild(card);
+        });
+    }
+
+    /**
+     * Sincroniza la visibilidad de paneles y controles según la fase actual.
+     */
+    function renderApp() {
+      const setupPanel = document.getElementById('setup-panel');
+      const boardPanel = document.getElementById('board-panel');
+      const playingActions = document.getElementById('playing-actions');
+      const scoringActions = document.getElementById('scoring-actions');
+      const roundBadge = document.getElementById('sheet-round-badge');
+      const phaseLabel = document.getElementById('sheet-phase-label');
+      const letterInput = document.getElementById('round-letter-input');
+      const randomBtn = document.getElementById('btn-random-letter');
+      const includeEnie = document.getElementById('chk-include-enie');
+      const startBtn = document.getElementById('btn-start-round');
+      const toggleCatBtn = document.getElementById('btn-toggle-categories');
+
+      roundBadge.textContent = `RONDA ${state.roundNumber}`;
+      letterInput.value = state.letter;
+      includeEnie.checked = state.includeEnie;
+
+      const lockLetter = state.phase === 'scoring';
+      letterInput.disabled = lockLetter;
+      randomBtn.disabled = lockLetter;
+      randomBtn.classList.toggle('opacity-50', lockLetter);
+      randomBtn.classList.toggle('cursor-not-allowed', lockLetter);
+
+      if (state.phase === 'setup') {
+        setupPanel.classList.remove('hidden');
+        boardPanel.classList.add('hidden');
+        boardPanel.classList.remove('flex');
+        phaseLabel.textContent = 'Configura tus categorías y pulsa Empezar ronda';
+        startBtn.textContent = `Empezar ronda ${state.roundNumber}`;
+        toggleCatBtn.textContent = 'Ver hoja';
+        renderCategoryChips();
+      } else {
+        setupPanel.classList.add('hidden');
+        boardPanel.classList.remove('hidden');
+        boardPanel.classList.add('flex');
+        toggleCatBtn.textContent = 'Categorías';
+
+        if (state.phase === 'playing') {
+          phaseLabel.textContent = 'Escribe tus palabras y pulsa ¡TUTTI FRUTTI! al terminar';
+          playingActions.classList.remove('hidden');
+          playingActions.classList.add('flex');
+          scoringActions.classList.add('hidden');
+          scoringActions.classList.remove('flex');
+        } else {
+          phaseLabel.textContent = 'Casillas bloqueadas · Puntúa cada palabra (5 o 10)';
+          playingActions.classList.add('hidden');
+          playingActions.classList.remove('flex');
+          scoringActions.classList.remove('hidden');
+          scoringActions.classList.add('flex');
+          updateScoringSummary();
+        }
+
+        renderBoardRows();
+      }
+
+      renderHistory();
+    }
+
+    /**
+     * Conecta todos los eventos de botones y formularios.
+     */
+    function bindEvents() {
+      const letterInput = document.getElementById('round-letter-input');
+      letterInput.addEventListener('input', (event) => {
+        const clean = event.target.value.replace(/[^a-zA-ZñÑ]/g, '').slice(0, 1).toUpperCase();
+        event.target.value = clean;
+        state.letter = clean;
+        saveState();
+        if (state.phase === 'playing') {
+          renderBoardRows();
+        }
+      });
+
+      document.getElementById('btn-random-letter').addEventListener('click', () => {
+        if (state.phase === 'scoring') return;
+        pickRandomLetter();
+        if (state.phase === 'playing') {
+          renderBoardRows();
+        }
+      });
+
+      document.getElementById('chk-include-enie').addEventListener('change', (event) => {
+        state.includeEnie = event.target.checked;
+        saveState();
+      });
+
+      document.getElementById('btn-toggle-categories').addEventListener('click', () => {
+        if (state.phase === 'scoring') {
+          showNotice('Termina de puntuar y guarda la ronda antes de editar las categorías.');
+          return;
+        }
+        state.phase = state.phase === 'setup' ? 'playing' : 'setup';
+        saveState();
+        renderApp();
+      });
+
+      document.getElementById('btn-cat-all').addEventListener('click', () => {
+        state.selectedCategories = getAllCategories();
+        saveState();
+        renderCategoryChips();
+      });
+
+      document.getElementById('btn-cat-basic').addEventListener('click', () => {
+        state.selectedCategories = [...BASIC_CATEGORIES];
+        saveState();
+        renderCategoryChips();
+      });
+
+      document.getElementById('btn-cat-clear').addEventListener('click', () => {
+        const first = getAllCategories()[0] || 'Objetos';
+        state.selectedCategories = [first];
+        showNotice(`Se mantiene "${first}" porque hace falta al menos 1 categoría para jugar.`);
+        saveState();
+        renderCategoryChips();
+      });
+
+      document.getElementById('add-category-form').addEventListener('submit', (event) => {
+        event.preventDefault();
+        const input = document.getElementById('new-category-input');
+        const name = input.value.trim().replace(/\s+/g, ' ');
+        if (!name) {
+          showNotice('Escribe un nombre para añadir una nueva categoría.');
+          return;
+        }
+        const exists = getAllCategories().some(
+          (cat) => cat.toLowerCase() === name.toLowerCase()
+        );
+        if (exists) {
+          showNotice(`La categoría "${name}" ya está en la lista.`);
+          return;
+        }
+        state.customCategories = [...state.customCategories, name];
+        state.selectedCategories = [...state.selectedCategories, name];
+        input.value = '';
+        saveState();
+        renderCategoryChips();
+      });
+
+      document.getElementById('btn-start-round').addEventListener('click', () => {
+        if (state.selectedCategories.length < 1) {
+          showNotice('Selecciona al menos 1 categoría para empezar la ronda.');
+          return;
+        }
+        state.phase = 'playing';
+        saveState();
+        renderApp();
+      });
+
+      // Al pulsar ¡TUTTI FRUTTI! se bloquean todas las casillas y se inicia la puntuación
+      document.getElementById('btn-tuttifrutti').addEventListener('click', () => {
+        const nextScores = {};
+        state.selectedCategories.forEach((category) => {
+          const text = (state.words[category] || '').trim();
+          if (!text) {
+            nextScores[category] = 0;
+          } else {
+            const prev = state.scores[category];
+            nextScores[category] = prev === 0 || prev === 5 || prev === 10 ? prev : null;
+          }
+        });
+        state.scores = nextScores;
+        state.phase = 'scoring';
+        saveState();
+        renderApp();
+      });
+
+      document.getElementById('btn-save-next-round').addEventListener('click', () => {
+        const { total, pending } = getCurrentRoundMetrics();
+        if (pending > 0) {
+          showNotice(
+            `Aún te ${pending === 1 ? 'falta 1 casilla rellena' : `faltan ${pending} casillas rellenas`} por puntuar (elige 5, 10 o 0).`
+          );
+          return;
+        }
+
+        const items = state.selectedCategories.map((category) => {
+          const word = (state.words[category] || '').trim();
+          return {
+            category,
+            word,
+            score: word ? state.scores[category] : 0
+          };
+        });
+
+        state.history = [
+          ...state.history,
+          {
+            roundNumber: state.roundNumber,
+            letter: state.letter || '—',
+            total,
+            items
+          }
+        ];
+        state.roundNumber += 1;
+        state.letter = '';
+        state.words = {};
+        state.scores = {};
+        state.phase = 'playing';
+        saveState();
+        renderApp();
+      });
+
+      // Confirmación inline para reiniciar la partida completa
+      const resetInit = document.getElementById('btn-reset-init');
+      const resetGroup = document.getElementById('reset-confirm-group');
+      const resetYes = document.getElementById('btn-reset-yes');
+      const resetNo = document.getElementById('btn-reset-no');
+
+      resetInit.addEventListener('click', () => {
+        resetInit.classList.add('hidden');
+        resetGroup.classList.remove('hidden');
+        resetGroup.classList.add('inline-flex');
+      });
+
+      resetNo.addEventListener('click', () => {
+        resetGroup.classList.add('hidden');
+        resetGroup.classList.remove('inline-flex');
+        resetInit.classList.remove('hidden');
+      });
+
+      resetYes.addEventListener('click', () => {
+        state = createInitialState();
+        saveState();
+        renderApp();
+        resetGroup.classList.add('hidden');
+        resetGroup.classList.remove('inline-flex');
+        resetInit.classList.remove('hidden');
+      });
+    }
+
+    bindEvents();
+    renderApp();
+  </script>
+</body>
+</html>
