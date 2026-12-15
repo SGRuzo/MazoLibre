@@ -8,15 +8,26 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,500;0,600;0,700;0,800;1,600;1,700&display=swap" rel="stylesheet" />
+  <style>
+    button { min-height: 40px; }
+    button:focus-visible { outline: 2px solid #9db8c5; outline-offset: 2px; }
+    #clue-sheet button { min-height: 40px; }
+    @media (prefers-reduced-motion: no-preference) {
+      button, input { transition-duration: 180ms; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
 </head>
-<body class="min-h-screen bg-slate-900 text-slate-900 font-['Inter',sans-serif] flex flex-col items-center justify-start px-2 py-4 sm:px-4 sm:py-6 selection:bg-sky-200">
+<body class="min-h-screen bg-[#211f1d] text-slate-900 font-['Inter',sans-serif] flex flex-col items-center justify-start px-2 py-4 sm:px-4 sm:py-6 selection:bg-sky-200">
   <!-- Contenedor principal adaptable -->
   <div class="w-full max-w-2xl flex flex-col gap-3">
     <!-- Barra de herramientas superior -->
-    <header class="w-full bg-slate-800/95 border border-slate-700 text-slate-100 rounded-2xl p-3 sm:p-4 shadow-xl flex flex-col gap-3">
+    <header class="w-full bg-[#2a2825] text-slate-100 rounded-2xl p-3 sm:p-4 flex flex-col gap-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2">
-          <span class="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-[#2a73a8] text-white font-extrabold text-sm shadow-inner">C</span>
+          <span class="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-[#344d5a] text-[#f7f4eb] font-extrabold text-sm" aria-hidden="true">✦</span>
           <div>
             <h1 class="text-sm sm:text-base font-bold tracking-tight leading-tight">Hoja de Notas de Cluedo</h1>
             <p class="text-[11px] text-slate-400">Elige color y estilo, luego pulsa en las casillas</p>
@@ -84,7 +95,7 @@
     </header>
 
     <!-- Hoja clásica de Cluedo con fondo azul y casillas crema/blanco -->
-    <main class="w-full rounded-2xl bg-gradient-to-b from-[#3b84b8] via-[#2b73a6] to-[#1e5782] p-3 sm:p-5 shadow-2xl border border-sky-300/25">
+    <main class="w-full rounded-2xl bg-[#314956] p-3 sm:p-5 shadow-lg">
       <!-- Cuadrícula de 1 columna para etiquetas + 7 columnas para jugadores -->
       <div id="clue-sheet" class="w-full grid grid-cols-[minmax(112px,30%)_repeat(7,minmax(0,1fr))] gap-[3px] sm:gap-[4px] items-stretch">
         <!-- El contenido se genera dinámicamente desde JavaScript -->
@@ -377,16 +388,16 @@
      */
     function applyRowLabelVisual(labelBtn, rowState) {
       const base =
-        'w-full h-full min-h-[30px] sm:min-h-[33px] px-2 sm:px-2.5 text-left text-[11px] sm:text-[13px] italic font-bold rounded-[3px] flex items-center justify-between gap-1 transition cursor-pointer select-none leading-tight';
+        'w-full h-full min-h-[34px] sm:min-h-[38px] px-2 sm:px-2.5 text-left text-[11px] sm:text-[13px] italic font-bold rounded-lg flex items-center justify-between gap-1 transition cursor-pointer select-none leading-tight';
 
       if (rowState === 'discarded') {
-        labelBtn.className = `${base} bg-[#d8d7d0] text-[#5e7182] line-through opacity-75`;
+        labelBtn.className = `${base} bg-[#dcd9d0] text-[#74756f] line-through opacity-70`;
         labelBtn.title = 'Descartada (pulsa para destacar)';
       } else if (rowState === 'confirmed') {
-        labelBtn.className = `${base} bg-amber-100 text-amber-950 ring-2 ring-inset ring-amber-500 shadow-inner`;
+        labelBtn.className = `${base} bg-amber-100 text-amber-950 ring-2 ring-inset ring-amber-500`;
         labelBtn.title = 'Sospecha destacada (pulsa para volver a normal)';
       } else {
-        labelBtn.className = `${base} bg-[#f7f6f0] text-[#286899] hover:bg-white`;
+        labelBtn.className = `${base} bg-[#f7f6f0] text-[#344d5a] hover:bg-white`;
         labelBtn.title = 'Pulsa para marcar como descartada';
       }
     }
@@ -401,7 +412,7 @@
       // Cabecera: etiqueta JUGADORES + 7 inputs cortos editables
       const playersLabel = document.createElement('div');
       playersLabel.className =
-        'flex items-center px-1 sm:px-2 py-1 text-[12px] sm:text-[15px] font-extrabold tracking-wide text-[#f7f6f0] drop-shadow-sm';
+        'flex items-center px-1 sm:px-2 py-1 text-[12px] sm:text-[15px] font-extrabold tracking-wide text-[#f7f6f0]';
       playersLabel.textContent = 'JUGADORES';
       sheet.appendChild(playersLabel);
 
@@ -484,7 +495,7 @@
               `${itemName}, columna ${col === 0 ? 'propia' : col}`
             );
             cellBtn.className =
-              'w-full min-w-0 min-h-[30px] sm:min-h-[33px] rounded-[3px] flex items-center justify-center transition active:scale-95 hover:brightness-95 focus:outline-none focus:ring-2 focus:ring-sky-300 cursor-pointer';
+              'w-full min-w-0 min-h-[34px] sm:min-h-[38px] rounded-lg flex items-center justify-center transition active:scale-95 hover:brightness-95 focus:outline-none focus:ring-2 focus:ring-sky-300 cursor-pointer';
 
             applyCellVisual(cellBtn, state.cells[cellKey]);
 
